@@ -1,0 +1,10 @@
+# Build output
+/build/
+/build-*/
+
+# Responses saved from real sites (X, YouTube, ...): they are other people's posts.
+# Keep them on your machine only. The fake site's data is our own and is committed.
+/test/captured/
+
+# Local agent settings
+/.claude/
