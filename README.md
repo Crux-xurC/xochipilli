@@ -16,6 +16,10 @@ The tools are meant to be used from a Nix development shell. The workflow files 
 deliberately instructions for a person, not an unattended automation system: witness
 records where the person is and what should be considered next.
 
+The design record is kept under [`documents/`](documents/). Read [`documents/scope.md`](documents/scope.md)
+before adding a tool, and record a choice and the withdrawn alternatives in
+[`documents/decisions.md`](documents/decisions.md).
+
 ## Why this exists
 
 This started from the frustration that, after blocking someone, it is often unclear

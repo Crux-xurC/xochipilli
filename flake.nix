@@ -24,13 +24,14 @@
             ./bin
             ./tools
             ./workflows
+            ./documents
           ];
         };
         nativeBuildInputs = [ pkgs.makeWrapper ];
         installPhase = ''
           mkdir -p $out/share/xochipilli $out/bin
           cp main.exs $out/share/xochipilli/
-          cp -r bin tools workflows $out/share/xochipilli/
+          cp -r bin tools workflows documents $out/share/xochipilli/
           makeWrapper $out/share/xochipilli/bin/xochipilli $out/bin/xochipilli \
             --set XOCHIPILLI_ELIXIR ${beamPackages.elixir}/bin/elixir \
             --set ELIXIR_ERL_OPTIONS "+fnu"
