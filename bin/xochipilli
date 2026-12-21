@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+
+elixir="${XOCHIPILLI_ELIXIR:-elixir}"
+exec "$elixir" "${XOCHIPILLI_DIR:-$(cd "$(dirname "$0")/.." && pwd)}/main.exs" "$@"

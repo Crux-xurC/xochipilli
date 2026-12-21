@@ -1,0 +1,48 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1775036866,
+        "narHash": "sha256-ZojAnPuCdy657PbTq5V0Y+AHKhZAIwSIT2cb8UgAz/U=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "6201e203d09599479a3b3450ed24fa81537ebc4e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "6201e203d09599479a3b3450ed24fa81537ebc4e",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "witness": "witness"
+      }
+    },
+    "witness": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797854951,
+        "narHash": "sha256-+Tq//Sh/VdeYuICrFBD6VbN5xLMCd4pM/uR0reaFidk=",
+        "owner": "Crux-xurC",
+        "repo": "witness",
+        "rev": "48df25239515c46a6cc36a3a784ba90b58cc26ec",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Crux-xurC",
+        "repo": "witness",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

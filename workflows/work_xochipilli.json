@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "xochipilli",
+  "targets": {
+    "browsing": { "name": "ブラウザで取得", "cwd": ".." },
+    "parser": { "name": "保存HTMLをJSON化", "cwd": ".." },
+    "merge": { "name": "外部モジュールでJSONを処理", "cwd": ".." },
+    "viewer": { "name": "TUIで確認", "cwd": ".." }
+  },
+  "flow": {
+    "steps": [
+      { "step": 1, "target": "browsing", "msg": "Xochipilliでページ、ログイン状態、取得範囲を確認する。必要なら利用者がページを更新し、HTMLを保存する。", "status": "todo", "next": { "done": 2 } },
+      { "step": 2, "target": "parser", "msg": "html_index_yt、html_index_xt、html_index_ptなどで保存HTMLを共通JSONへ変換する。", "status": "todo", "next": { "done": 3, "stopped": 1 } },
+      { "step": 3, "target": "merge", "msg": "条件ファイルと外部mergeモジュールを確認し、必要ならJSONを処理する。", "status": "todo", "next": { "done": 4, "stopped": 2 } },
+      { "step": 4, "target": "viewer", "msg": "VisiDataや媒体別TUIで結果を確認し、元ページや画像を必要に応じて開く。", "status": "todo", "next": { "done": 1, "stopped": 3 } }
+    ]
+  },
+  "watch": { "applications": [], "mirrors": [] }
+}
