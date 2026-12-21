@@ -3,6 +3,32 @@
 This is the initial data contract between the tool areas. Fields may grow, but a
 breaking change requires a decision record and fixture updates.
 
+## Session and cache boundary
+
+Session state is referenced by a site and a user-selected session name. Credentials,
+cookies, browser profiles, and session tokens are owned by the browser integration and
+are not part of the repository protocol. Xochipilli-owned transient data belongs under
+its own XDG state/cache namespace. `logout` may remove that namespace's derived data;
+deleting a browser profile is a separate explicit operation.
+
+## URL handoff
+
+Discovery writes a reviewable handoff for capture. The initial envelope is:
+
+```json
+{
+  "kind": "xochipilli.url-handoff.v1",
+  "site": "yt",
+  "address": "https://example.invalid/...",
+  "source": {"kind": "search", "value": "query"},
+  "adapter": "yt"
+}
+```
+
+`address`, `site`, and `adapter` are the small common boundary. Search, bookmark, and
+personal-list details remain site-specific. The user may inspect or edit the handoff
+before capture consumes it.
+
 ## Browser artifact
 
 The browsing step writes a user-selected temporary directory containing at least:

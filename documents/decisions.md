@@ -99,6 +99,88 @@ future work does not silently return to it without new evidence.
 - **Revisit when:** Real parser output establishes a different `time` meaning, or the
   module needs conditions too complex for its current command-line contract.
 
+## D-session-boundary — Login is a browser session, not a credential store
+
+- **Status:** decided
+- **Date:** 2026-12-22
+- **Choice:** Add a future session boundary for named browser contexts. `login` lets the
+  user complete login in the browser; `logout` removes Xochipilli-owned transient data
+  and derived cache. Passwords, cookies, and ordinary browser profiles remain outside
+  Xochipilli.
+- **Reason:** The tool needs an explicit place to say which authenticated context is
+  being used, but storing authentication data would expand the security responsibility
+  beyond a reading and transformation tool.
+- **Withdrawn alternative:** Implement a credential manager or make `logout` delete
+  the user's normal Chrome profile. It was withdrawn because it would expose or destroy
+  data owned by another application. Removing a dedicated Xochipilli browser profile
+  may be added as a separate explicit operation.
+- **Revisit when:** The browser integration requires a dedicated profile and its
+  lifecycle can be documented without touching the user's ordinary profile.
+
+## D-browsing-two-stages — Discover URLs before bounded capture
+
+- **Status:** decided
+- **Date:** 2026-12-22
+- **Choice:** Split browsing into `discover` and `capture`. Site-specific discovery
+  extracts candidate URLs from a search result, bookmark, or personal list; the user
+  reviews or selects a candidate; capture opens that URL and saves HTML for a bounded
+  period.
+- **Reason:** URL syntax and result structures differ by site, while the user's choice
+  of what to retrieve is an important manual boundary. It also lets discovery be
+  implemented in a readable language without coupling it to browser timing.
+- **Withdrawn alternative:** Have one browsing command search, choose, open, and save
+  pages in one run. It was withdrawn because it would hide the selection point and mix
+  site-specific URL extraction with browser/session control.
+- **Revisit when:** A site cannot expose a reviewable URL candidate and a documented
+  exception is required.
+
+## D-url-handoff — Pass discovery to capture through a file
+
+- **Status:** decided
+- **Date:** 2026-12-22
+- **Choice:** Discovery writes a small handoff artifact containing a site, an address,
+  source information, and the adapter name. Capture consumes the selected artifact.
+  The first envelope is `xochipilli.url-handoff.v1`; site-specific fields remain
+  adapter-owned.
+- **Reason:** A file preserves the intermediate result for review, editing, witness,
+  and later reproduction. It also avoids pretending that all sites share the same URL
+  semantics.
+- **Withdrawn alternative:** Pipe discovery directly into capture or require one
+  repository-wide URL record with every possible site field. The first was withdrawn
+  because it removes the user's review point; the second because it would freeze
+  unrelated site details into a common contract.
+- **Revisit when:** A viewer or workflow needs a richer handoff, in which case the
+  envelope version and compatibility rules must be recorded first.
+
+## D-parser-launcher — Parser orchestration stays thin
+
+- **Status:** decided
+- **Date:** 2026-12-22
+- **Choice:** Use an Elixir `parser.exs` launcher analogous to `merge.exs`. It starts a
+  site-specific parser and passes input/output paths without interpreting HTML or
+  enforcing one parser implementation language.
+- **Reason:** Site HTML and extraction strategies differ substantially. A thin launcher
+  preserves the external-module boundary already verified for merge.
+- **Withdrawn alternative:** Put all site parsers in one Elixir application or make
+  the launcher understand every site's HTML. Both were withdrawn because they would
+  turn orchestration into a site-policy and selector maintenance layer.
+- **Revisit when:** Shared parsing primitives become demonstrably useful without
+  coupling site-specific adapters.
+
+## D-capture-runtime-deferred — Capture language follows browser integration
+
+- **Status:** deferred
+- **Date:** 2026-12-22
+- **Choice:** Do not choose Rust, Python, or Elixir for bounded HTML capture yet. First
+  select the browser connection mechanism and define its session/security boundary.
+- **Reason:** Capture is dominated by browser control, login state, timing, and cleanup;
+  language choice made before that mechanism would be speculative.
+- **Withdrawn alternative:** Declare Python or Rust immediately because it is already
+  used elsewhere. It was withdrawn because an existing language does not determine
+  whether the required browser connection is available or safe.
+- **Revisit when:** A concrete external browser or embedded-browser interface has been
+  tested with a synthetic page and a bounded timeout.
+
 ## D-index-names — Site suffixes are short and uniform
 
 - **Status:** decided
