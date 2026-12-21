@@ -39,17 +39,22 @@ operate on the common fields. Missing values are represented as `null`, an empty
 or an omitted optional field according to the parser's documented choice; they are not
 silently guessed.
 
-## Merge module
+## Merge launcher and module
 
-`merge` passes parsed data and a user-supplied conditions value to an external module:
+`merge.exs` does not parse the data. It launches an external executable and passes the
+input and output paths, plus optional module arguments:
 
-```elixir
-process(data, conditions) -> {:ok, data} | {:error, reason}
+```text
+elixir tools/merge/merge.exs MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]
 ```
 
-The runner writes the result to a user-selected name only after a successful return.
-The module may filter, annotate, classify, or deduplicate; the runner does not decide
-which of those policies is appropriate.
+The module owns the JSON shape and policy. It may filter, annotate, classify, or
+deduplicate; the launcher does not decide which of those policies is appropriate.
+
+The first module, `time_limit`, accepts a top-level array of objects with numeric
+`time` values interpreted as elapsed minutes. It excludes values at least 30 and writes
+the resulting array to `OUTPUT_JSON`. This is a module-specific contract, not a
+repository-wide JSON requirement.
 
 ## Viewer boundary
 

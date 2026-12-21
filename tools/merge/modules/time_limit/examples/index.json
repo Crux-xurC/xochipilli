@@ -1,0 +1,17 @@
+[
+  {
+    "address": "https://example.invalid/short",
+    "usr": "alice",
+    "time": 12
+  },
+  {
+    "address": "https://example.invalid/exactly-thirty",
+    "usr": "bob",
+    "time": 30
+  },
+  {
+    "address": "https://example.invalid/long",
+    "usr": "carol",
+    "time": 45
+  }
+]

@@ -8,3 +8,10 @@
 
 # Local agent settings
 /.claude/
+
+# Personal Japanese progress and principles; these are intentionally not part of Git.
+/progress.md
+/principle.md
+
+# Rust build output
+/tools/merge/modules/time_limit/target/

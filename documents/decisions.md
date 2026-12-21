@@ -3,17 +3,19 @@
 Each decision has one home in this file. A withdrawn alternative is recorded so that
 future work does not silently return to it without new evidence.
 
-## D-language-nix-elixir — Elixir scripts packaged by Nix
+## D-language-nix-elixir — Elixir orchestration and Nix packaging
 
 - **Status:** decided
 - **Date:** 2026-12-21
-- **Choice:** Use Elixir for the CLI programs and Nix flakes for the runtime and
-  package boundary. The initial tools may be scripts and do not require a Mix project.
-- **Reason:** This matches the user's Nix-managed environment and the conventions of
-  the surrounding projects, while keeping the first implementation small.
-- **Withdrawn alternative:** Make Mix the primary project boundary. It was withdrawn
-  because it would add a second dependency/workflow boundary before dependencies or
-  application supervision require one.
+- **Choice:** Use Elixir for orchestration scripts such as `merge.exs`, Rust for
+  self-contained JSON transformations when appropriate, and Nix for the runtime and
+  package boundary. The initial tools do not require a Mix project.
+- **Reason:** This matches the user's Nix-managed environment and keeps orchestration
+  and data transformation independently replaceable.
+- **Withdrawn alternative:** Make Mix the primary project boundary or implement every
+  JSON transformation in Elixir. These were withdrawn because they would add a second
+  dependency/workflow boundary and make Elixir a requirement even where a standalone
+  Rust JSON tool is clearer.
 - **Revisit when:** Dependency management, tests, or supervision become materially
   harder to maintain as scripts.
 
@@ -66,17 +68,36 @@ future work does not silently return to it without new evidence.
 
 - **Status:** decided
 - **Date:** 2026-12-21
-- **Choice:** The merge runner only loads a module, passes JSON plus conditions, and
-  writes the returned JSON. The initial contract is
-  `process(data, conditions) -> {:ok, data} | {:error, reason}`.
+- **Choice:** `merge.exs` only launches an external executable and passes
+  `MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]`. It does not parse JSON or
+  impose a common module format.
 - **Reason:** An NG-user dictionary, word filter, classifier, or LLM-assisted edit is
-  a user's policy. Keeping it external makes the runner neutral and makes the policy
-  inspectable, replaceable, and separately testable.
+  a user's policy. Keeping the runner as a process launcher makes it neutral and lets
+  each module choose the smallest suitable implementation language and JSON shape.
 - **Withdrawn alternative:** Put a built-in NG dictionary or “safe” filtering policy
-  in the runner. It was withdrawn because a default policy could hide records without
-  the user's review and would be mistaken for a project recommendation.
+  in the runner, or require every module to implement an Elixir function contract. The
+  first was withdrawn because a default policy could hide records without the user's
+  review; the second was withdrawn because it would make the launcher responsible for
+  a data contract it does not need.
 - **Revisit when:** A small standard library is requested and each policy still has an
   explicit, separately documented opt-in.
+
+## D-rust-time-limit — The first JSON transform is Rust
+
+- **Status:** decided
+- **Date:** 2026-12-21
+- **Choice:** Implement `tools/merge/modules/time_limit` as a Rust executable using
+  `serde_json`. It accepts a JSON array, treats numeric `time` as elapsed minutes,
+  removes records with `time >= 30`, and writes the remaining array to the requested
+  output path.
+- **Reason:** This is a small standalone JSON edit; Elixir is useful for firing the
+  module but has little advantage inside the transformation itself. Rust also gives
+  the module a clear executable boundary that can be invoked outside this repository.
+- **Withdrawn alternative:** Parse and rewrite the JSON inside `merge.exs`. It was
+  withdrawn because that would turn the launcher into a policy-bearing processor and
+  make later external modules depend on an accidental shared format.
+- **Revisit when:** Real parser output establishes a different `time` meaning, or the
+  module needs conditions too complex for its current command-line contract.
 
 ## D-index-names — Site suffixes are short and uniform
 

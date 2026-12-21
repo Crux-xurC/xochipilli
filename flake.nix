@@ -14,6 +14,20 @@
       pkgs = import nixpkgs { inherit system; };
       beamPackages = pkgs.beam.packages.erlang_27;
 
+      timeLimit = pkgs.rustPlatform.buildRustPackage {
+        pname = "xochipilli-time-limit";
+        version = "0.1.0";
+        src = pkgs.lib.fileset.toSource {
+          root = ./tools/merge/modules/time_limit;
+          fileset = pkgs.lib.fileset.unions [
+            ./tools/merge/modules/time_limit/Cargo.toml
+            ./tools/merge/modules/time_limit/Cargo.lock
+            ./tools/merge/modules/time_limit/src
+          ];
+        };
+        cargoLock.lockFile = ./tools/merge/modules/time_limit/Cargo.lock;
+      };
+
       xochipilli = pkgs.stdenvNoCC.mkDerivation {
         pname = "xochipilli";
         version = "0.1.0";
@@ -32,6 +46,8 @@
           mkdir -p $out/share/xochipilli $out/bin
           cp main.exs $out/share/xochipilli/
           cp -r bin tools workflows documents $out/share/xochipilli/
+          install -Dm755 ${timeLimit}/bin/xochipilli-time-limit \
+            $out/share/xochipilli/tools/merge/modules/time_limit/time-limit
           makeWrapper $out/share/xochipilli/bin/xochipilli $out/bin/xochipilli \
             --set XOCHIPILLI_ELIXIR ${beamPackages.elixir}/bin/elixir \
             --set ELIXIR_ERL_OPTIONS "+fnu"
@@ -43,6 +59,7 @@
       packages.${system} = {
         default = xochipilli;
         inherit xochipilli;
+        inherit timeLimit;
       };
 
       apps.${system}.default = {
@@ -54,6 +71,9 @@
         packages = [
           beamPackages.elixir
           beamPackages.erlang
+          pkgs.cargo
+          pkgs.rustc
+          pkgs.rustfmt
           witness.packages.${system}.default
         ];
 
