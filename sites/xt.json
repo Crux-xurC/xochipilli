@@ -1,0 +1,13 @@
+{
+  "site": "xt",
+  "name": "X",
+  "home": "https://x.com/",
+  "hosts": ["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"],
+  "search": "https://x.com/search?q={query}&f=live",
+  "items": [
+    { "match": "^https?://(?:www\\.|mobile\\.)?(?:x|twitter)\\.com/\\w+/status/(\\d+)", "url": "https://x.com/i/status/{id}" }
+  ],
+  "item_selector": "article[data-testid=\"tweet\"]",
+  "login": true,
+  "limits": { "max_seconds": 60, "max_items": 40, "max_scrolls": 0, "wait_ms": 1500 }
+}

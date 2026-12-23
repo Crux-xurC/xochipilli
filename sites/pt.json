@@ -1,0 +1,13 @@
+{
+  "site": "pt",
+  "name": "Pinterest",
+  "home": "https://www.pinterest.com/",
+  "hosts": ["www.pinterest.com", "pinterest.com", "jp.pinterest.com", "www.pinterest.jp"],
+  "search": "https://www.pinterest.com/search/pins/?q={query}",
+  "items": [
+    { "match": "^https?://(?:www\\.|jp\\.)?pinterest\\.(?:com|jp)/pin/(\\d+)", "url": "https://www.pinterest.com/pin/{id}/" }
+  ],
+  "item_selector": "[data-test-id=\"pin\"]",
+  "login": false,
+  "limits": { "max_seconds": 45, "max_items": 60, "max_scrolls": 0, "wait_ms": 1500 }
+}

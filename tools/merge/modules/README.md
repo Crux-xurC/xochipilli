@@ -8,10 +8,10 @@ that executable.
 elixir tools/merge/merge.exs <module> <input.json> <output.json> [module arguments...]
 ```
 
-For example, the first module can be run with:
+For example, in `nix develop`, which puts the modules on `PATH`:
 
 ```text
-elixir tools/merge/merge.exs tools/merge/modules/time_limit/target/debug/xochipilli-time-limit \
+elixir tools/merge/merge.exs time-limit \
   tools/merge/modules/time_limit/examples/index.json /tmp/index.filtered.json
 ```
 

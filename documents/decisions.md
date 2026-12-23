@@ -3,6 +3,26 @@
 Each decision has one home in this file. A withdrawn alternative is recorded so that
 future work does not silently return to it without new evidence.
 
+## D-terminal-tools-over-cef — Terminal tools replace the dedicated CEF browser
+
+- **Status:** decided
+- **Date:** 2026-12-21 (reason recorded 2026-12-24)
+- **Choice:** Build Xochipilli as small command-line tools and terminal viewers, not as
+  a browser of its own.
+- **Reason:** Work on a fork of [GopherTube](https://github.com/Crux-xurC/gophertube),
+  a terminal YouTube client, showed how much a TUI can already do: search, list,
+  preview thumbnails, and hand playback to mpv. If that is enough for YouTube, the same
+  approach should reach other sites without building and maintaining a browser.
+- **Withdrawn alternative:** A dedicated browser on CEF, based on poca (C++20), with
+  TypeScript adapters and a judging core injected into each page to hide posts in place.
+  This is the design in [`old/docs/ja/design-memo.md`](../old/docs/ja/design-memo.md).
+  It is withdrawn, not paused: its milestones and `old/docs/ja/tasks.md` are history,
+  not a plan. What is given up with it is hiding posts inside the site's own page;
+  filtering now applies to the extracted data shown in a viewer.
+- **See also:** `D-capture-devtools-pipe`, how `capture` uses an installed browser.
+- **Revisit when:** A needed site cannot be read usefully outside its own page, or
+  hiding posts in place becomes a requirement.
+
 ## D-language-nix-elixir — Elixir orchestration and Nix packaging
 
 - **Status:** decided
@@ -103,43 +123,77 @@ future work does not silently return to it without new evidence.
 
 - **Status:** decided
 - **Date:** 2026-12-22
-- **Choice:** Add a future session boundary for named browser contexts. `login` lets the
-  user complete login in the browser; `logout` removes Xochipilli-owned transient data
-  and derived cache. Passwords, cookies, and ordinary browser profiles remain outside
-  Xochipilli.
+- **Choice:** A session is a named browser profile made for Xochipilli
+  (`~/.local/share/xochipilli/profiles/<site>/<name>`). `login` opens it in an ordinary
+  browser window for the user to log in; `logout` removes the site's captures from the
+  cache; `forget` removes the profile. Xochipilli's code does not read, copy, or export
+  the passwords and cookies the browser keeps there, and does not touch the user's
+  ordinary profile.
 - **Reason:** The tool needs an explicit place to say which authenticated context is
   being used, but storing authentication data would expand the security responsibility
   beyond a reading and transformation tool.
 - **Withdrawn alternative:** Implement a credential manager or make `logout` delete
   the user's normal Chrome profile. It was withdrawn because it would expose or destroy
-  data owned by another application. Removing a dedicated Xochipilli browser profile
-  may be added as a separate explicit operation.
-- **Revisit when:** The browser integration requires a dedicated profile and its
-  lifecycle can be documented without touching the user's ordinary profile.
+  data owned by another application.
+- **Revisit when:** A site refuses to log in from a profile of its own.
 
-## D-browsing-two-stages — Discover URLs before bounded capture
+## D-browsing-two-stages — Discover makes addresses, capture opens one
 
 - **Status:** decided
-- **Date:** 2026-12-22
-- **Choice:** Split browsing into `discover` and `capture`. Site-specific discovery
-  extracts candidate URLs from a search result, bookmark, or personal list; the user
-  reviews or selects a candidate; capture opens that URL and saves HTML for a bounded
-  period.
-- **Reason:** URL syntax and result structures differ by site, while the user's choice
-  of what to retrieve is an important manual boundary. It also lets discovery be
-  implemented in a readable language without coupling it to browser timing.
-- **Withdrawn alternative:** Have one browsing command search, choose, open, and save
-  pages in one run. It was withdrawn because it would hide the selection point and mix
-  site-specific URL extraction with browser/session control.
-- **Revisit when:** A site cannot expose a reviewable URL candidate and a documented
-  exception is required.
+- **Date:** 2026-12-22, amended 2026-12-24
+- **Choice:** `discover` makes addresses and opens no page: a search's address from
+  words, or the addresses of a list, of the command line, or of records chosen from a
+  parser's output. `capture` opens one of them and saves its HTML within limits. A
+  search therefore goes round twice: search address → capture → parser → candidates,
+  then chosen candidate → capture → parser.
+- **Reason:** The candidates of a search are on a page that has to be captured and
+  parsed like any other. With that left to the same two tools, discovery needs no
+  browser, no login, and no knowledge of a site's HTML, and is tested without them.
+  The user's choice stays between the rounds.
+- **Withdrawn alternative:** Discovery that extracts candidates from a search result
+  itself (this decision until 2026-12-24): it would have held a second copy of capture
+  and parser. Also one command that searches, chooses, opens, and saves in one run: it
+  would hide the selection point.
+- **Revisit when:** A site's candidates cannot be had from a captured page.
+
+## D-site-settings — One file a site, with the user's own laid over it
+
+- **Status:** decided
+- **Date:** 2026-12-24
+- **Choice:** `sites/<site>.json` holds what is public about a site: its hosts, the
+  form of its search address, the forms of an item's address, the selector that counts
+  items, and the default limits of a capture. A file of the same name under
+  `~/.config/xochipilli/sites/` is laid over it, for the session to use and for limits
+  of one's own. How a page's HTML becomes records is not there; that is the parser's.
+- **Reason:** These change at different times and for different people. Addresses
+  rarely change, a site's HTML often does, and which session to use is nobody else's
+  business.
+- **Withdrawn alternative:** One settings file holding all of it, or a program per site
+  for addresses. The first would mix private choices into Git; the second is more than
+  a pattern and a template need.
+- **Revisit when:** A site's addresses cannot be made by a template.
+
+## D-capture-limits — A capture ends at the first limit reached
+
+- **Status:** decided
+- **Date:** 2026-12-24
+- **Choice:** Limits on seconds, items, and scrolls; the first one reached ends the
+  capture, and it also ends when the page has settled. The time limit always applies
+  and is at most ten minutes. No site scrolls by default (`max_scrolls` is 0); with
+  `--manual` the user scrolls and ends it with Enter.
+- **Reason:** There is no page long enough to run on without end. Scripted scrolling in
+  a logged-in account is automation, which X in particular forbids and may suspend an
+  account for, so it is something a user turns on, not a default.
+- **Withdrawn alternative:** Scroll until nothing new appears. Such pages have no end.
+- **Revisit when:** A site shows nothing useful without scrolling.
 
 ## D-url-handoff — Pass discovery to capture through a file
 
 - **Status:** decided
 - **Date:** 2026-12-22
 - **Choice:** Discovery writes a small handoff artifact containing a site, an address,
-  source information, and the adapter name. Capture consumes the selected artifact.
+  source information, and the adapter name, one JSON object a line. Capture consumes one
+  line of it; when there are more, the user says which.
   The first envelope is `xochipilli.url-handoff.v1`; site-specific fields remain
   adapter-owned.
 - **Reason:** A file preserves the intermediate result for review, editing, witness,
@@ -167,19 +221,25 @@ future work does not silently return to it without new evidence.
 - **Revisit when:** Shared parsing primitives become demonstrably useful without
   coupling site-specific adapters.
 
-## D-capture-runtime-deferred — Capture language follows browser integration
+## D-capture-devtools-pipe — Capture starts the user's browser and speaks over a pipe
 
-- **Status:** deferred
-- **Date:** 2026-12-22
-- **Choice:** Do not choose Rust, Python, or Elixir for bounded HTML capture yet. First
-  select the browser connection mechanism and define its session/security boundary.
-- **Reason:** Capture is dominated by browser control, login state, timing, and cleanup;
-  language choice made before that mechanism would be speculative.
-- **Withdrawn alternative:** Declare Python or Rust immediately because it is already
-  used elsewhere. It was withdrawn because an existing language does not determine
-  whether the required browser connection is available or safe.
-- **Revisit when:** A concrete external browser or embedded-browser interface has been
-  tested with a synthetic page and a bounded timeout.
+- **Status:** decided; replaces `D-capture-runtime-deferred` (2026-12-22)
+- **Date:** 2026-12-24
+- **Choice:** `capture.exs` starts the installed Chromium or Chrome with a profile of
+  Xochipilli's own and speaks the DevTools protocol over `--remote-debugging-pipe`. It
+  is written in Elixir. Without a session the profile is temporary and is removed
+  afterwards. The browser comes from the system (`XOCHIPILLI_BROWSER` chooses one), not
+  from Nix.
+- **Reason:** The deferral asked for a mechanism tested on a synthetic page with a time
+  limit; `test/tools_test.exs` is that test. A pipe opens no port through which another
+  program could drive a logged-in browser, and needs no library: Elixir has JSON and
+  ports.
+- **Withdrawn alternative:** `--remote-debugging-port`, which needs a WebSocket client
+  and is open to every program of the machine; Playwright or Selenium, a large
+  dependency for five commands; CEF, a browser to build and keep updated
+  (`D-terminal-tools-over-cef`); the user's ordinary profile, which is not
+  Xochipilli's to drive.
+- **Revisit when:** Chromium drops the pipe, or a site needs another browser.
 
 ## D-index-names — Site suffixes are short and uniform
 

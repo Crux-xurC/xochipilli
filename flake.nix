@@ -14,19 +14,30 @@
       pkgs = import nixpkgs { inherit system; };
       beamPackages = pkgs.beam.packages.erlang_27;
 
-      timeLimit = pkgs.rustPlatform.buildRustPackage {
-        pname = "xochipilli-time-limit";
+      # An external module written in Rust: its directory, named as its program.
+      rustModule = pname: root: pkgs.rustPlatform.buildRustPackage {
+        inherit pname;
         version = "0.1.0";
         src = pkgs.lib.fileset.toSource {
-          root = ./tools/merge/modules/time_limit;
+          inherit root;
           fileset = pkgs.lib.fileset.unions [
-            ./tools/merge/modules/time_limit/Cargo.toml
-            ./tools/merge/modules/time_limit/Cargo.lock
-            ./tools/merge/modules/time_limit/src
+            (root + "/Cargo.toml")
+            (root + "/Cargo.lock")
+            (root + "/src")
           ];
         };
-        cargoLock.lockFile = ./tools/merge/modules/time_limit/Cargo.lock;
+        cargoLock.lockFile = root + "/Cargo.lock";
       };
+
+      timeLimit = rustModule "xochipilli-time-limit" ./tools/merge/modules/time_limit;
+      htmlIndexYt = rustModule "html_index_yt" ./tools/parser/modules/html_index_yt;
+
+      # The modules by the names the launchers are given.
+      modules = pkgs.runCommand "xochipilli-modules" { } ''
+        mkdir -p $out/bin
+        ln -s ${timeLimit}/bin/xochipilli-time-limit $out/bin/time-limit
+        ln -s ${htmlIndexYt}/bin/html_index_yt $out/bin/html_index_yt
+      '';
 
       xochipilli = pkgs.stdenvNoCC.mkDerivation {
         pname = "xochipilli";
@@ -36,6 +47,7 @@
           fileset = pkgs.lib.fileset.unions [
             ./main.exs
             ./bin
+            ./sites
             ./tools
             ./workflows
             ./documents
@@ -45,11 +57,10 @@
         installPhase = ''
           mkdir -p $out/share/xochipilli $out/bin
           cp main.exs $out/share/xochipilli/
-          cp -r bin tools workflows documents $out/share/xochipilli/
-          install -Dm755 ${timeLimit}/bin/xochipilli-time-limit \
-            $out/share/xochipilli/tools/merge/modules/time_limit/time-limit
+          cp -r bin sites tools workflows documents $out/share/xochipilli/
           makeWrapper $out/share/xochipilli/bin/xochipilli $out/bin/xochipilli \
             --set XOCHIPILLI_ELIXIR ${beamPackages.elixir}/bin/elixir \
+            --prefix PATH : ${modules}/bin \
             --set ELIXIR_ERL_OPTIONS "+fnu"
         '';
         meta.mainProgram = "xochipilli";
@@ -59,8 +70,20 @@
       packages.${system} = {
         default = xochipilli;
         inherit xochipilli;
-        inherit timeLimit;
+        inherit timeLimit htmlIndexYt;
       };
+
+      # On synthetic pages; the sandbox has no browser, so capture is tested by hand (test/tools_test.exs).
+      checks.${system}.tools = pkgs.runCommand "xochipilli-tools-test"
+        { nativeBuildInputs = [ beamPackages.elixir modules ]; ELIXIR_ERL_OPTIONS = "+fnu"; } ''
+          export HOME=$TMPDIR
+          cp -r ${xochipilli}/share/xochipilli src
+          chmod -R u+w src
+          mkdir -p src/test
+          cp ${./test/tools_test.exs} src/test/tools_test.exs
+          elixir src/test/tools_test.exs
+          touch $out
+        '';
 
       apps.${system}.default = {
         type = "app";
@@ -74,6 +97,7 @@
           pkgs.cargo
           pkgs.rustc
           pkgs.rustfmt
+          modules
           witness.packages.${system}.default
         ];
 

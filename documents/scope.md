@@ -11,11 +11,12 @@ work that may be added without being a guarantee.
   matches the surrounding projects and keeps the runtime reproducible without making
   Mix the required user-facing workflow.
 - Treat login as a user-controlled browser session boundary, not as a credential
-  manager. Xochipilli may open or refer to a named session, but it does not collect,
-  store, or export passwords, cookies, or browser profiles.
-- Separate browsing into URL discovery and bounded HTML capture. Discovery produces
-  candidates; capture consumes a user-selected URL and writes an HTML artifact.
-  Separating them preserves the user's review point and allows site-specific methods.
+  manager. A session is a browser profile made for Xochipilli and filled by the browser;
+  the tools do not read or export the passwords and cookies in it, and leave the user's
+  ordinary profile alone.
+- Separate browsing into URL discovery and bounded HTML capture. Discovery makes
+  addresses and opens no page; capture opens one the user chose, always within a time
+  limit, and writes an HTML artifact. Separating them preserves the user's review point.
 - Let a user acquire a page through a browser/session they control and preserve a
   temporary HTML artifact. The saved artifact gives later parsing a stable input and
   keeps authentication and browser state outside the repository.
@@ -39,8 +40,8 @@ work that may be added without being a guarantee.
   The default logout scope is Xochipilli's own transient state and derived cache;
   browser-profile removal requires a separate, explicit operation for a dedicated
   profile.
-- No password, cookie, or browser-profile collection. Existing browser login state is
-  an input controlled by the user, not data Xochipilli owns or exports.
+- No collection of passwords or cookies, and no use of the user's ordinary browser
+  profile or the logins in it.
 - No blocking, posting, following, liking, messaging, or other platform action on the
   user's behalf. This is a reading, organizing, and transformation toolset.
 - No promise that a platform's HTML, selectors, rate limits, or terms remain stable.
@@ -53,26 +54,26 @@ work that may be added without being a guarantee.
 - No real saved pages, posts, credentials, private conditions, or browser artifacts in
   Git. Personal data stays in a user-selected local data directory.
 
+## Works now
+
+- `session`, `discover`, and `capture` for all three sites, by their settings in `sites/`.
+  Capture was tried on YouTube without a login (2026-12-24); X and Pinterest have not
+  been tried, and their selectors are unconfirmed.
+- `html_index_yt`, for pages that list videos and for a video's own page.
+- `merge` with the example `time-limit`; `viewer` for `gophertube --list`.
+
 ## Planned, not yet promised
 
-- Browser-side acquisition scripts for the bookmark-to-snapshot flow, including a
-  deliberate content cutoff rather than an open-ended crawl.
-- A session tool for opening a named browser context and removing Xochipilli-owned
-  cache on logout. The exact browser integration is not yet selected.
-- A site-specific discovery stage that emits a reviewable URL handoff, followed by a
-  site-specific capture stage that consumes the selected handoff.
-- `html_index_yt`, `html_index_xt`, and `html_index_pt` parser entry points.
-- A minimal Elixir merge runner and example external modules under
-  `tools/merge/modules/`.
+- `html_index_xt` and `html_index_pt` parser entry points, to be written against pages
+  the user has captured and kept outside Git.
 - X text-oriented and Pinterest thumbnail-oriented viewers that can hand an explicit
   link or save action to the user's browser or desktop tools.
-- Tests using synthetic HTML and JSON fixtures, with no live account or personal data.
+- `time-limit` reads a numeric `time`, which `xochipilli.index.v1` does not have; what it
+  should read is open.
 
 ## Reconsideration triggers
 
 Revisit this scope when an implementation needs browser credentials, unattended
 platform actions, a new data owner, a live-network dependency in tests, or a policy
-that should be shared rather than user-supplied. Also revisit it when the browser
-connection mechanism is selected, because that mechanism determines the capture
-runtime and its security boundary. Such a change requires a new decision record before
+that should be shared rather than user-supplied. Such a change requires a new decision record before
 code is expanded.

@@ -14,4 +14,4 @@
 /principle.md
 
 # Rust build output
-/tools/merge/modules/time_limit/target/
+/tools/*/modules/*/target/

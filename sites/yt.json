@@ -1,0 +1,15 @@
+{
+  "site": "yt",
+  "name": "YouTube",
+  "home": "https://www.youtube.com/",
+  "hosts": ["www.youtube.com", "youtube.com", "m.youtube.com", "youtu.be"],
+  "search": "https://www.youtube.com/results?search_query={query}",
+  "items": [
+    { "match": "^https?://(?:www\\.|m\\.)?youtube\\.com/watch\\?(?:[^#]*&)?v=([\\w-]{11})", "url": "https://www.youtube.com/watch?v={id}" },
+    { "match": "^https?://youtu\\.be/([\\w-]{11})", "url": "https://www.youtube.com/watch?v={id}" },
+    { "match": "^https?://(?:www\\.|m\\.)?youtube\\.com/shorts/([\\w-]{11})", "url": "https://www.youtube.com/watch?v={id}" }
+  ],
+  "item_selector": "ytd-video-renderer, yt-lockup-view-model",
+  "login": false,
+  "limits": { "max_seconds": 30, "max_items": 40, "max_scrolls": 0, "wait_ms": 1000 }
+}

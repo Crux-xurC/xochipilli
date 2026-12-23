@@ -6,7 +6,8 @@ the result in terminal tools. The first targets are X, YouTube, and Pinterest.
 
 The repository is intentionally split into tools with narrow responsibilities:
 
-- `tools/browsing`: browser-side acquisition and saved-page artifacts
+- `sites`: what is particular to a site: its addresses and the limits of a capture
+- `tools/browsing`: sessions, URL discovery, and saved-page artifacts
 - `tools/parser`: `html_index_yt`, `html_index_xt`, `html_index_pt`, and other page parsers
 - `tools/merge`: a thin Elixir runner for external JSON-processing modules
 - `tools/viewer`: site- and media-specific terminal viewers
@@ -38,9 +39,18 @@ remain the user's responsibility.
 
 ## Status
 
-The repository is being prepared as an Elixir/Nix toolset. The previous Japanese design
-draft and task list are kept under [`old/docs/ja/`](old/docs/ja/) while the new tool
-boundaries are settled.
+YouTube works from a search to a list in the terminal; X and Pinterest have their
+addresses and capture, and no parser yet ([`documents/scope.md`](documents/scope.md)
+says what works). `nix develop`, then `bin/xochipilli` lists the tools and
+[`documents/workflow.md`](documents/workflow.md) has the order with an example. Capture
+needs Chromium or Chrome installed on the system.
+
+The previous Japanese design draft and task list, for a dedicated CEF browser, are
+withdrawn and kept under [`old/docs/ja/`](old/docs/ja/) as history
+(`D-terminal-tools-over-cef` in [`documents/decisions.md`](documents/decisions.md)).
+
+Tests, on synthetic pages only: `nix develop -c elixir test/tools_test.exs`, and
+`nix flake check` for all but capture, which needs a browser.
 
 ## Data and privacy
 

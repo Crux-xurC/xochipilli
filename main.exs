@@ -1,4 +1,31 @@
 #!/usr/bin/env elixir
 
-IO.puts("xochipilli: the toolset is not implemented yet")
-IO.puts("xochipilli: see README.md and workflows/ for the current boundaries")
+tools = %{
+  "session" => "browsing/session.exs",
+  "discover" => "browsing/discover.exs",
+  "capture" => "browsing/capture.exs",
+  "parser" => "parser/parser.exs",
+  "merge" => "merge/merge.exs",
+  "viewer" => "viewer/gophertube_list.exs"
+}
+
+with [name | rest] <- System.argv(), {:ok, script} <- Map.fetch(tools, name) do
+  System.argv(rest)
+  Code.require_file(Path.join("tools", script), __DIR__)
+else
+  _ ->
+    IO.puts(:stderr, """
+    usage: xochipilli TOOL [ARGUMENT ...]
+
+      session    a browser session of its own: login, list, logout, forget
+      discover   make URL handoffs: search, url, list, pick
+      capture    save the HTML of one handoff, within limits
+      parser     MODULE PAGE_HTML OUTPUT_JSON       (html_index_yt)
+      merge      MODULE INPUT_JSON OUTPUT_JSON ...  (time-limit)
+      viewer     INDEX_JSON OUTPUT_JSONL            (for gophertube --list)
+
+    Each step is yours to run; documents/workflow.md has the order.\
+    """)
+
+    System.halt(2)
+end
