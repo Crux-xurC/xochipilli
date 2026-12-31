@@ -110,7 +110,35 @@ defmodule Xochipilli.Common do
 
   def host_of(_), do: nil
 
-  # The user's browser, of the Chromium family (capture speaks its DevTools protocol).
+  def sites, do: Enum.map(site_names(), &site!/1)
+
+  # The site an address is of, and the address to use for it.
+  def site_address!(sites, address) do
+    host = host_of(address)
+
+    settings =
+      Enum.find(sites, &(host in &1["hosts"])) || throw({:fail, "no known site has this address: #{inspect(address)}"})
+
+    {settings["site"], canonical(settings, address)}
+  end
+
+  # One address for one item, without tracking parameters. Other pages of the site stay as given.
+  defp canonical(settings, address) do
+    Enum.find_value(settings["items"], address, fn item ->
+      case Regex.run(Regex.compile!(item["match"]), address) do
+        [_, id | _] -> String.replace(item["url"], "{id}", id)
+        _ -> nil
+      end
+    end)
+  end
+
+  # The record of a parser's output that has the id.
+  def record!(records, id, file) do
+    is_list(records) || throw({:fail, "#{file} is not an array of records"})
+    Enum.find(records, &(is_map(&1) and &1["id"] == id)) || throw({:fail, "no record with id #{id} in #{file}"})
+  end
+
+  # The browser capture drives, of the Chromium family (capture speaks its DevTools protocol).
   def browser! do
     names =
       case System.get_env("XOCHIPILLI_BROWSER") do

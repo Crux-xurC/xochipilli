@@ -158,11 +158,108 @@ defmodule LaunchTest do
     File.write!(module, "#!/bin/sh\necho 出力; echo 警告 >&2; exit 3\n")
     File.chmod!(module, 0o755)
 
-    for tool <- ["merge", "parser"] do
+    for tool <- ["nd", "parser"] do
       assert {"出力\n", 3, "警告\n"} = run(dir, [tool, module, "a", "b"])
       assert {"", 127, error} = run(dir, [tool, "no-such-module", "a", "b"])
       assert error =~ "#{tool}: module not found"
     end
+  end
+end
+
+defmodule OpenTest do
+  use Tools
+
+  setup %{dir: dir} do
+    records = [
+      %{id: "v1", url: "https://youtu.be/aaaaaaaaaaa?si=tracking"},
+      %{id: "bad", url: "https://example.invalid/"},
+      %{id: "file", url: "file:///etc/passwd"},
+      %{id: "none"}
+    ]
+
+    File.write!(dir <> "/index.json", JSON.encode!(records))
+    {:ok, index: dir <> "/index.json"}
+  end
+
+  # Stands in for xdg-open: notes what it is given, then does the rest.
+  defp opener(dir, rest) do
+    File.write!(dir <> "/opener", "#!/bin/sh\necho \"$#\" \"$@\" >> '#{dir}/opened'\n#{rest}\n")
+    File.chmod!(dir <> "/opener", 0o755)
+    [{"XOCHIPILLI_OPENER", dir <> "/opener"}]
+  end
+
+  test "open hands over the address of the one record chosen", %{dir: dir, index: index} do
+    assert {"", 0, _} = run(dir, ["open", index, "v1"], opener(dir, "exit 0"))
+    assert File.read!(dir <> "/opened") == "1 https://www.youtube.com/watch?v=aaaaaaaaaaa\n"
+  end
+
+  test "open refuses other addresses, unknown ids and more than one", %{dir: dir, index: index} do
+    env = opener(dir, "exit 0")
+
+    for {arguments, status, message} <- [
+          {["bad"], 1, "no known site"}, {["file"], 1, "no known site"}, {["none"], 1, "no known site"},
+          {["absent"], 1, "no record with id absent"}, {["v1", "bad"], 2, "usage"}
+        ] do
+      assert {"", ^status, error} = run(dir, ["open", index | arguments], env)
+      assert error =~ message
+    end
+
+    refute File.exists?(dir <> "/opened")
+  end
+
+  test "open tells of an opener that fails or is missing", %{dir: dir, index: index} do
+    assert {"", 1, error} = run(dir, ["open", index, "v1"], opener(dir, "exit 3"))
+    assert error =~ "ended with 3"
+    assert {"", 1, error} = run(dir, ["open", index, "v1"], [{"XOCHIPILLI_OPENER", "no-such-opener"}])
+    assert error =~ "not found"
+  end
+
+  test "open does not wait for the browser to end, nor end it", %{dir: dir, index: index} do
+    env = opener(dir, "sleep 6; echo alive >> '#{dir}/opened'")
+    assert {"", 0, _} = run(dir, ["open", index, "v1"], env)
+    refute File.read!(dir <> "/opened") =~ "alive"
+    Process.sleep(6000)
+    assert File.read!(dir <> "/opened") =~ "alive"
+  end
+end
+
+defmodule TimeLimitTest do
+  use Tools
+
+  test "time-limit removes long videos and keeps those without a length", %{dir: dir} do
+    records = for {id, length} <- [a: "12:00", b: "30:00", c: "1:02:03", d: nil], do: %{id: id, duration_text: length}
+    File.write!(dir <> "/index.json", JSON.encode!(records))
+
+    for {arguments, kept} <- [{[], ["a", "d"]}, {["31"], ["a", "b", "d"]}] do
+      {"", 0, error} = run(dir, ["nd", "time-limit", dir <> "/index.json", dir <> "/out.json" | arguments])
+      assert error =~ "1 of them without a length"
+      assert Enum.map(JSON.decode!(File.read!(dir <> "/out.json")), & &1["id"]) == kept
+    end
+  end
+
+  test "any number of nd steps, or none, stand between the parser's records and what reads them", %{dir: dir} do
+    index = dir <> "/index.json"
+
+    records =
+      for {id, length} <- [aaaaaaaaaaa: "50:00", bbbbbbbbbbb: "25:00", ccccccccccc: "5:00"] do
+        %{"schema" => "xochipilli.index.v1", "site" => "yt", "id" => "#{id}", "url" => "https://youtu.be/#{id}",
+          "text" => "動画", "duration_text" => length, "unknown" => %{"kept" => [1, nil]}}
+      end
+
+    File.write!(index, JSON.encode!(records))
+    {"", 0, _} = run(dir, ["nd", "time-limit", index, dir <> "/1.json", "40"])
+    {"", 0, _} = run(dir, ["nd", "time-limit", dir <> "/1.json", dir <> "/2.json", "10"])
+
+    for {file, left} <- [{index, records}, {dir <> "/1.json", tl(records)}, {dir <> "/2.json", tl(tl(records))}] do
+      assert JSON.decode!(File.read!(file)) == left
+      {_, 0, _} = run(dir, ["viewer", file, dir <> "/list.jsonl"])
+      assert length(handoffs(File.read!(dir <> "/list.jsonl"))) == length(left)
+      assert {_, 0, _} = run(dir, ["discover", "pick", file, "ccccccccccc"])
+    end
+
+    File.write!(dir <> "/bad.json", "{}")
+    assert {"", 2, _} = run(dir, ["nd", "time-limit", dir <> "/bad.json", dir <> "/none.json"])
+    refute File.exists?(dir <> "/none.json")
   end
 end
 

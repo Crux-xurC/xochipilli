@@ -12,11 +12,12 @@ not a scheduler or an unattended browser controller.
 4. Run the site's parser on the saved `page.html`.
 5. Look at the records. If the items' own pages are wanted, choose them with
    `discover pick` and go back to step 3; a list may be all that is needed.
-6. Review the JSON and conditions before choosing an external merge module. A module
-   may be used to hide an NG username, filter words, classify records, or perform a
-   separately documented transformation. This step may be skipped.
+6. Look at the JSON and narrow it down with `nd`, if wanted: by length now, by author or
+   word when those modules are written. The output has the shape of the input, so the step
+   can be repeated on its own output or skipped.
 7. Choose a viewer. The viewer is for reading and for explicit hand-offs such as opening
-   a link or saving an image.
+   a link or saving an image. To like, save, or reply, `open` the record and do it in your
+   ordinary browser, where you are logged in to the site.
 8. Return to step 2 or finish. `session logout SITE` removes the site's captures. The
    login stays until `session forget SITE NAME`; the user's ordinary browser profile is
    never touched.
@@ -27,8 +28,10 @@ For example, on YouTube, which needs no login:
 xochipilli discover search yt aurora timelapse > search.jsonl
 xochipilli capture search.jsonl                      # prints the directory it saved to
 xochipilli parser html_index_yt DIRECTORY/page.html index.json
-xochipilli viewer index.json videos.jsonl
-gophertube --list videos.jsonl
+xochipilli nd time-limit index.json short.json 20    # optional: only videos under 20 minutes
+xochipilli viewer short.json videos.jsonl            # or index.json, without the filter
+gophertube --list videos.jsonl                       # watch, or open in your ordinary browser
+xochipilli open index.json VIDEO_ID                  # the same, without gophertube
 xochipilli discover pick index.json VIDEO_ID > chosen.jsonl    # the second round
 ```
 

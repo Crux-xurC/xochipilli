@@ -9,7 +9,7 @@ The repository is intentionally split into tools with narrow responsibilities:
 - `sites`: what is particular to a site: its addresses and the limits of a capture
 - `tools/browsing`: sessions, URL discovery, and saved-page artifacts
 - `tools/parser`: `html_index_yt`, `html_index_xt`, `html_index_pt`, and other page parsers
-- `tools/merge`: a thin Elixir runner for external JSON-processing modules
+- `tools/nd_tools`: narrowing down (`nd`): JSON-to-JSON modules between parser and viewer
 - `tools/viewer`: site- and media-specific terminal viewers
 - `workflows`: manual work descriptions for [witness](https://github.com/Crux-xurC/witness)
 

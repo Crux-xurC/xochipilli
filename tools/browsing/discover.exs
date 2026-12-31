@@ -39,40 +39,18 @@ defmodule Xochipilli.Discover do
 
   def main(["pick", file | [_ | _] = ids]) do
     records = json!(file)
-    is_list(records) || throw({:fail, "#{file} is not an array of records"})
     sites = sites()
 
     ids
-    |> Enum.map(fn id ->
-      record =
-        Enum.find(records, &(is_map(&1) and &1["id"] == id)) || throw({:fail, "no record with id #{id} in #{file}"})
-
-      from_address(sites, record["url"], "index", Path.basename(file))
-    end)
+    |> Enum.map(&from_address(sites, record!(records, &1, file)["url"], "index", Path.basename(file)))
     |> Enum.each(&put/1)
   end
 
   def main(_), do: throw({:usage, @usage})
 
-  defp sites, do: Enum.map(site_names(), &site!/1)
-
   defp from_address(sites, address, kind, value) do
-    host = host_of(address)
-
-    settings =
-      Enum.find(sites, &(host in &1["hosts"])) || throw({:fail, "no known site has this address: #{inspect(address)}"})
-
-    {settings["site"], canonical(settings, address), kind, value}
-  end
-
-  # One address for one item, without tracking parameters. Other pages of the site stay as given.
-  defp canonical(settings, address) do
-    Enum.find_value(settings["items"], address, fn item ->
-      case Regex.run(Regex.compile!(item["match"]), address) do
-        [_, id | _] -> String.replace(item["url"], "{id}", id)
-        _ -> nil
-      end
-    end)
+    {site, address} = site_address!(sites, address)
+    {site, address, kind, value}
   end
 
   defp put({site, address, kind, value}), do: put(site, address, kind, value)

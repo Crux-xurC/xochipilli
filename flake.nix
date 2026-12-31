@@ -29,7 +29,7 @@
         cargoLock.lockFile = root + "/Cargo.lock";
       };
 
-      timeLimit = rustModule "xochipilli-time-limit" ./tools/merge/modules/time_limit;
+      timeLimit = rustModule "xochipilli-time-limit" ./tools/nd_tools/modules/time_limit;
       htmlIndexYt = rustModule "html_index_yt" ./tools/parser/modules/html_index_yt;
 
       # The modules by the names the launchers are given.

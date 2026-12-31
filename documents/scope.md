@@ -20,14 +20,18 @@ work that may be added without being a guarantee.
 - Let a user acquire a page through a browser/session they control and preserve a
   temporary HTML artifact. The saved artifact gives later parsing a stable input and
   keeps authentication and browser state outside the repository.
-- Convert site-specific saved pages into a common JSON or JSONL representation, with
+- Convert site-specific saved pages into a common JSON representation, with
   site names such as `yt` (YouTube), `xt` (X), and `pt` (Pinterest). A common shape is
   what allows viewers and processors to be shared across sites.
-- Keep `merge` thin: load a user-supplied processor, pass it JSON and conditions, and
-  write the named result. Filtering policy belongs to the external module, not to
-  this runner.
+- Narrow records down between parser and viewer by `nd` steps, each JSON to JSON of the same
+  shape: none, one, or several. `nd` only starts the module the user names; filtering
+  policy belongs to the module and its conditions, not to the launcher.
 - Provide viewers that primarily read generated data. Opening a link, opening an
   image in a new tab, and saving a file remain explicit user actions.
+- Hand the address of one chosen record to the user's ordinary browser (`open`). Liking,
+  saving, replying, following, and blocking are done there, by the user, on the site's
+  own page. This assumes that the user is logged in to each site in that browser:
+  Xochipilli neither checks nor arranges it, and its own sessions are for `capture` only.
 - Provide witness workflow files as readable work instructions. They reduce hesitation
   and preserve the next step, while the user decides whether and when to execute it.
 
@@ -40,16 +44,19 @@ work that may be added without being a guarantee.
   The default logout scope is Xochipilli's own transient state and derived cache;
   browser-profile removal requires a separate, explicit operation for a dedicated
   profile.
-- No collection of passwords or cookies, and no use of the user's ordinary browser
-  profile or the logins in it.
+- No collection of passwords or cookies, and no reading or driving of the user's
+  ordinary browser profile or the logins in it. `open` only gives that browser an address.
 - No blocking, posting, following, liking, messaging, or other platform action on the
-  user's behalf. This is a reading, organizing, and transformation toolset.
+  user's behalf. This is a reading, organizing, and transformation toolset. `open` opens
+  a page and does nothing in it.
+- No record of what the user did in the ordinary browser. A like given there does not
+  show in the records, not even after another capture: no parser reads it.
 - No promise that a platform's HTML, selectors, rate limits, or terms remain stable.
   Site adapters must be expected to need maintenance.
 - No built-in endorsement of an NG dictionary, shared block list, classifier, or LLM
   judgement. A block list can be shared technically, but this project does not
   recommend sharing or adopting one without checking its source and consequences.
-- No promise that an LLM, external merge module, or generated condition file is
+- No promise that an LLM, external `nd` module, or generated condition file is
   correct. The user remains responsible for review of both conditions and output.
 - No real saved pages, posts, credentials, private conditions, or browser artifacts in
   Git. Personal data stays in a user-selected local data directory.
@@ -60,7 +67,8 @@ work that may be added without being a guarantee.
   Capture was tried on YouTube without a login (2026-12-24); X and Pinterest have not
   been tried, and their selectors are unconfirmed.
 - `html_index_yt`, for pages that list videos and for a video's own page.
-- `merge` with the example `time-limit`; `viewer` for `gophertube --list`.
+- `nd` with the example `time-limit`, which filters videos by length; `viewer` for `gophertube --list`.
+- `open`, for a record of any of the three sites.
 
 ## Planned, not yet promised
 
@@ -68,8 +76,7 @@ work that may be added without being a guarantee.
   the user has captured and kept outside Git.
 - X text-oriented and Pinterest thumbnail-oriented viewers that can hand an explicit
   link or save action to the user's browser or desktop tools.
-- `time-limit` reads a numeric `time`, which `xochipilli.index.v1` does not have; what it
-  should read is open.
+- A filter by the time since posting. Lists give only words such as “3 days ago”.
 
 ## Reconsideration triggers
 

@@ -1,0 +1,6 @@
+[
+  { "schema": "xochipilli.index.v1", "site": "yt", "id": "short", "text": "Short", "duration_text": "12:00" },
+  { "schema": "xochipilli.index.v1", "site": "yt", "id": "exactly-thirty", "text": "Exactly thirty", "duration_text": "30:00" },
+  { "schema": "xochipilli.index.v1", "site": "yt", "id": "long", "text": "Long", "duration_text": "1:02:03" },
+  { "schema": "xochipilli.index.v1", "site": "yt", "id": "live", "text": "Live, without a length" }
+]

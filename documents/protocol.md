@@ -62,7 +62,7 @@ artifact contract.
 
 ## Parser output
 
-The parser emits JSON or JSONL records. The first common record shape is:
+The parser emits one JSON array of records. The common record shape is:
 
 ```json
 {
@@ -79,7 +79,7 @@ The parser emits JSON or JSONL records. The first common record shape is:
 }
 ```
 
-Site-specific fields may be added, but viewers and merge modules should be able to
+Site-specific fields may be added, but viewers and `nd` modules should be able to
 operate on the common fields. Missing values are represented as `null`, an empty list,
 or an omitted optional field according to the parser's documented choice; they are not
 silently guessed.
@@ -91,34 +91,45 @@ A video's own page gives one record; any other page gives the videos it lists. R
 come from the JSON YouTube embeds in the page, so videos added by scrolling are not
 among them.
 
-## Launchers and modules
-
-`parser.exs` and `merge.exs` are the same launcher (`tools/lib/launch.exs`):
-`MODULE INPUT OUTPUT [MODULE_ARGUMENT ...]`. `merge.exs` does not parse the data. It launches an external executable and passes the
-input and output paths, plus optional module arguments:
+## The path of the records
 
 ```text
-elixir tools/merge/merge.exs MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]
+page.html → parser → index.json → [nd → index.json] ... → viewer, open, or discover pick
 ```
 
-The module's stdout, stderr, and exit status are passed through on their own channels.
-The launchers themselves exit with 2 for wrong usage and 127 when the module is not found or
-not executable.
+Everything after the parser reads the same thing: one JSON array of
+`xochipilli.index.v1` records. An `nd` step (narrow down) writes what it reads, so there may
+be none, one, or several, in any order, and each result is a file to look at.
 
-The module owns the JSON shape and policy. It may filter, annotate, classify, or
-deduplicate; the launcher does not decide which of those policies is appropriate.
+## Launchers and modules
 
-The first module, `time_limit`, accepts a top-level array of objects with numeric
-`time` values interpreted as elapsed minutes. It excludes values at least 30 and writes
-the resulting array to `OUTPUT_JSON`. This is a module-specific contract, not a
-repository-wide JSON requirement.
+`parser.exs` and `nd.exs` are the same launcher (`tools/lib/launch.exs`):
+
+```text
+xochipilli parser MODULE PAGE_HTML OUTPUT_JSON [MODULE_ARGUMENT ...]
+xochipilli nd     MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]
+```
+
+It starts an external executable with the paths and arguments, and interprets neither
+file. The module's stdout, stderr, and exit status are passed through on their own
+channels. The launcher itself exits with 2 for wrong usage and 127 when the module is not
+found or not executable.
+
+What an `nd` module keeps to, and the modules there are, is in
+[`../tools/nd_tools/README.md`](../tools/nd_tools/README.md). The policy is the module's; the
+launcher does not check that a module keeps to the shape.
 
 ## Viewer boundary
 
-Viewers consume parser or merge output and should not mutate the source artifact.
+Viewers consume parser or `nd` output and should not mutate the source artifact.
 Actions such as opening a link, opening an image in a new browser tab, or saving media
 are explicit actions selected by the user. A viewer must make clear when it is handing
 an action to an external browser or desktop tool.
+
+`tools/viewer/open.exs` (`open INDEX_JSON ID`) gives the `url` of the record with that `id`
+to `xdg-open`, or to the program `XOCHIPILLI_OPENER` names, as its one argument. The
+address must be of a host in `sites/`, and an item's address is given in the form there. It
+exits with 1 when the opener fails within two seconds, and does not wait longer for it.
 
 `tools/viewer/gophertube_list.exs` writes YouTube records as the JSON Lines that
 `gophertube --list` reads (an option of the fork). The JSON itself opens in VisiData.

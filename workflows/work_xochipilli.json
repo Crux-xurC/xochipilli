@@ -6,7 +6,7 @@
     "discover": { "name": "URLを作る・選ぶ", "cwd": ".." },
     "capture": { "name": "HTMLを保存する", "cwd": ".." },
     "parser": { "name": "保存HTMLをJSON化", "cwd": ".." },
-    "merge": { "name": "外部モジュールでJSONを処理", "cwd": ".." },
+    "nd": { "name": "JSONを絞り込む（narrow down）", "cwd": ".." },
     "viewer": { "name": "TUIで確認", "cwd": ".." }
   },
   "flow": {
@@ -16,8 +16,8 @@
       { "step": 3, "target": "capture", "msg": "capture でURLを1つ開き、上限の範囲でHTMLを保存する。自分でスクロールして終わりを決めるなら --manual を付ける。", "status": "todo", "next": { "done": 4, "stopped": 2 } },
       { "step": 4, "target": "parser", "msg": "parser html_index_yt などサイトに合うもので、保存したpage.htmlをJSONへ変換する。", "status": "todo", "next": { "done": 5, "stopped": 3 } },
       { "step": 5, "target": "discover", "msg": "一覧を確認する。個別ページも読むなら discover pick で選び、stoppedで取得へ戻る。一覧で足りるならdoneにする。", "status": "todo", "next": { "done": 6, "stopped": 3 } },
-      { "step": 6, "target": "merge", "msg": "JSONと条件を確認し、必要なら外部mergeモジュールで処理する。不要ならそのまま次へ進む。", "status": "todo", "next": { "done": 7, "stopped": 5 } },
-      { "step": 7, "target": "viewer", "msg": "VisiDataや媒体別TUI（YouTubeは viewer の後に gophertube --list）で結果を確認し、元ページや画像を必要に応じて開く。", "status": "todo", "next": { "done": 8, "stopped": 6 } },
+      { "step": 6, "target": "nd", "msg": "JSONと条件を確認し、必要なら nd MODULE INPUT_JSON OUTPUT_JSON で絞り込む。出力は入力と同じ形なので何度でも重ねられる。不要ならそのまま次へ進む。", "status": "todo", "next": { "done": 7, "stopped": 5 } },
+      { "step": 7, "target": "viewer", "msg": "VisiDataや媒体別TUI（YouTubeは viewer の後に gophertube --list）で結果を確認し、元ページや画像を必要に応じて開く。高評価やいいねは open INDEX_JSON ID で普段のブラウザ（各サイトにログイン済みが前提）に開き、自分で付ける。", "status": "todo", "next": { "done": 8, "stopped": 6 } },
       { "step": 8, "target": "session", "msg": "続けるならstoppedでURL作りへ戻る。終えるなら session logout SITE で保存したページを消してdoneにする。ログインも消すなら session forget を使う。", "status": "todo", "next": { "done": 1, "stopped": 2 } }
     ]
   },

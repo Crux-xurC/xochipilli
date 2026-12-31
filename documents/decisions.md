@@ -27,7 +27,7 @@ future work does not silently return to it without new evidence.
 
 - **Status:** decided
 - **Date:** 2026-12-21
-- **Choice:** Use Elixir for orchestration scripts such as `merge.exs`, Rust for
+- **Choice:** Use Elixir for orchestration scripts such as `nd.exs`, Rust for
   self-contained JSON transformations when appropriate, and Nix for the runtime and
   package boundary. The initial tools do not require a Mix project.
 - **Reason:** This matches the user's Nix-managed environment and keeps orchestration
@@ -54,12 +54,12 @@ future work does not silently return to it without new evidence.
 - **Revisit when:** A clearly bounded, opt-in action can be added without changing
   witness's manual-work contract.
 
-## D-tool-boundaries — Browsing, parser, merge, and viewer are separate
+## D-tool-boundaries — Browsing, parser, nd_tools, and viewer are separate
 
 - **Status:** decided
 - **Date:** 2026-12-21
-- **Choice:** Keep four narrow areas under `tools/`: acquisition, parsing, external
-  JSON processing, and display.
+- **Choice:** Keep four narrow areas under `tools/`: acquisition, parsing, narrowing
+  down (JSON to JSON), and display.
 - **Reason:** Each boundary has a different failure mode and data sensitivity. Saved
   HTML can be inspected independently, parsing can be fixture-tested, policies can be
   swapped as external modules, and viewers can remain read-oriented.
@@ -84,40 +84,46 @@ future work does not silently return to it without new evidence.
 - **Revisit when:** A site cannot expose the needed content through a saved artifact
   and a narrowly scoped live adapter can preserve the same review boundary.
 
-## D-thin-merge — Conditions and policy live in external modules
+## D-nd-tools — Narrowing down is JSON to JSON of the same shape
+
+- **Status:** decided; replaces `D-thin-merge` (2026-12-21)
+- **Date:** 2026-12-31
+- **Choice:** What happens between parser and viewer is gathered in `tools/nd_tools`
+  (narrow down) and run as `nd MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]`. A
+  module reads an array of `xochipilli.index.v1` records and writes one. `nd.exs` still
+  only starts an external executable; conditions and policy live in the module.
+- **Reason:** With one shape on both sides, steps can be chained, reordered, or left out,
+  and viewers need not know whether there were any. An NG-user dictionary, a word filter, a
+  classifier, or an LLM-assisted edit is a user's policy: a launcher that holds none is
+  neutral, and each module chooses its language.
+- **Withdrawn alternative:** The name `merge`, which says that inputs are joined; nothing
+  was. Leaving the JSON shape to each module (`D-thin-merge`): a module could then end the
+  path, as the first `time-limit` did by reading a field no parser writes. A command that
+  runs a whole chain: the results between the steps are there to be looked at. A built-in NG
+  dictionary or “safe” policy in the launcher: it could hide records without the user's
+  review. An Elixir function contract for modules: it would fix their language.
+- **Revisit when:** A step needs more than one input, or chains grow too long to run by
+  hand.
+
+## D-rust-time-limit — The first JSON transform is Rust, and filters by length
 
 - **Status:** decided
-- **Date:** 2026-12-21
-- **Choice:** `merge.exs` only launches an external executable and passes
-  `MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]`. It does not parse JSON or
-  impose a common module format.
-- **Reason:** An NG-user dictionary, word filter, classifier, or LLM-assisted edit is
-  a user's policy. Keeping the runner as a process launcher makes it neutral and lets
-  each module choose the smallest suitable implementation language and JSON shape.
-- **Withdrawn alternative:** Put a built-in NG dictionary or “safe” filtering policy
-  in the runner, or require every module to implement an Elixir function contract. The
-  first was withdrawn because a default policy could hide records without the user's
-  review; the second was withdrawn because it would make the launcher responsible for
-  a data contract it does not need.
-- **Revisit when:** A small standard library is requested and each policy still has an
-  explicit, separately documented opt-in.
-
-## D-rust-time-limit — The first JSON transform is Rust
-
-- **Status:** decided
-- **Date:** 2026-12-21
-- **Choice:** Implement `tools/merge/modules/time_limit` as a Rust executable using
-  `serde_json`. It accepts a JSON array, treats numeric `time` as elapsed minutes,
-  removes records with `time >= 30`, and writes the remaining array to the requested
-  output path.
+- **Date:** 2026-12-21, amended 2026-12-31
+- **Choice:** Implement `tools/nd_tools/modules/time_limit` as a Rust executable using
+  `serde_json`. It accepts an array of `xochipilli.index.v1` records, reads the length of
+  a video from `duration_text`, removes those of the limit or longer (30 minutes unless
+  given), and writes the rest. A record without a readable length is kept and counted on
+  stderr.
 - **Reason:** This is a small standalone JSON edit; Elixir is useful for firing the
-  module but has little advantage inside the transformation itself. Rust also gives
-  the module a clear executable boundary that can be invoked outside this repository.
-- **Withdrawn alternative:** Parse and rewrite the JSON inside `merge.exs`. It was
-  withdrawn because that would turn the launcher into a policy-bearing processor and
-  make later external modules depend on an accidental shared format.
-- **Revisit when:** Real parser output establishes a different `time` meaning, or the
-  module needs conditions too complex for its current command-line contract.
+  module but has little advantage inside the transformation itself. The length is what
+  YouTube's pages give exactly. Keeping what has no length hides nothing for a reason the
+  user did not state.
+- **Withdrawn alternative:** Parse and rewrite the JSON inside the launcher: it would turn
+  it into a policy-bearing processor. A numeric `time` of elapsed minutes (this
+  decision until 2026-12-31): it was a placeholder that no parser writes. The time since
+  posting: a list gives it only as words such as “3 days ago”, in the page's language.
+- **Revisit when:** Another site's records have a length in another form, or the module
+  needs conditions too complex for its current command-line contract.
 
 ## D-session-boundary — Login is a browser session, not a credential store
 
@@ -210,11 +216,11 @@ future work does not silently return to it without new evidence.
 
 - **Status:** decided
 - **Date:** 2026-12-22
-- **Choice:** Use an Elixir `parser.exs` launcher analogous to `merge.exs`. It starts a
+- **Choice:** Use an Elixir `parser.exs` launcher analogous to `nd.exs`. It starts a
   site-specific parser and passes input/output paths without interpreting HTML or
   enforcing one parser implementation language.
 - **Reason:** Site HTML and extraction strategies differ substantially. A thin launcher
-  preserves the external-module boundary already verified for merge.
+  preserves the external-module boundary already verified for `nd` (then `merge`).
 - **Withdrawn alternative:** Put all site parsers in one Elixir application or make
   the launcher understand every site's HTML. Both were withdrawn because they would
   turn orchestration into a site-policy and selector maintenance layer.
@@ -240,6 +246,25 @@ future work does not silently return to it without new evidence.
   (`D-terminal-tools-over-cef`); the user's ordinary profile, which is not
   Xochipilli's to drive.
 - **Revisit when:** Chromium drops the pipe, or a site needs another browser.
+
+## D-open-in-browser — Reactions are made in the user's ordinary browser
+
+- **Status:** decided
+- **Date:** 2026-12-31
+- **Choice:** `open INDEX_JSON ID` gives the address of one record to `xdg-open`
+  (`XOCHIPILLI_OPENER` chooses another program). Likes and every other reaction are the
+  user's, on the site's own page. Only addresses of the hosts in `sites/` are opened, and
+  one at a time. The user is assumed to be logged in to the site in that browser.
+- **Reason:** Xochipilli searches and reads; a reaction needs only the page. A link needs
+  no API, credentials, or selectors for buttons, and works for every site, since `url` is a
+  common field. The ordinary browser already has the logins, and the account that reacts
+  can be another than the one that captures.
+- **Withdrawn alternative:** Pressing the site's buttons through DevTools or an API: it is
+  a platform action on the user's behalf, which the scope excludes. Opening the page in a
+  session's profile: that profile is for `capture` and is used by one browser at a time.
+  Opening several records at once: it comes close to automation.
+- **Revisit when:** A site's item cannot be opened by its address, or the state of a
+  reaction is wanted in the records.
 
 ## D-index-names — Site suffixes are short and uniform
 
