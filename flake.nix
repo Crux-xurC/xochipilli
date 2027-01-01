@@ -4,11 +4,13 @@
   inputs = {
     # Keep the same Elixir/OTP build as witness, tezcatlipoca, Xipe Totec and Citlalpol.
     nixpkgs.url = "github:NixOS/nixpkgs/6201e203d09599479a3b3450ed24fa81537ebc4e";
+    # For yt-dlp only, which stops working when YouTube changes: nix flake update nixpkgs-fresh
+    nixpkgs-fresh.url = "github:NixOS/nixpkgs/nixos-unstable";
     witness.url = "github:Crux-xurC/witness";
     witness.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = { self, nixpkgs, witness }:
+  outputs = { self, nixpkgs, nixpkgs-fresh, witness }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
@@ -32,12 +34,18 @@
       timeLimit = rustModule "xochipilli-time-limit" ./tools/nd_tools/modules/time_limit;
       htmlIndexYt = rustModule "html_index_yt" ./tools/parser/modules/html_index_yt;
 
+      view = rustModule "xochipilli-view" ./tools/viewer/modules/view;
+
       # The modules by the names the launchers are given.
       modules = pkgs.runCommand "xochipilli-modules" { } ''
         mkdir -p $out/bin
         ln -s ${timeLimit}/bin/xochipilli-time-limit $out/bin/time-limit
         ln -s ${htmlIndexYt}/bin/html_index_yt $out/bin/html_index_yt
+        ln -s ${view}/bin/xochipilli-view $out/bin/xochipilli-view
       '';
+
+      # What view runs. mpv is the system's, which finds the GPU drivers outside NixOS; so is the browser.
+      viewTools = [ pkgs.fzf pkgs.chafa pkgs.curl nixpkgs-fresh.legacyPackages.${system}.yt-dlp ];
 
       xochipilli = pkgs.stdenvNoCC.mkDerivation {
         pname = "xochipilli";
@@ -60,7 +68,7 @@
           cp -r bin sites tools workflows documents $out/share/xochipilli/
           makeWrapper $out/share/xochipilli/bin/xochipilli $out/bin/xochipilli \
             --set XOCHIPILLI_ELIXIR ${beamPackages.elixir}/bin/elixir \
-            --prefix PATH : ${modules}/bin \
+            --prefix PATH : ${modules}/bin:${pkgs.lib.makeBinPath viewTools} \
             --set ELIXIR_ERL_OPTIONS "+fnu"
         '';
         meta.mainProgram = "xochipilli";
@@ -70,7 +78,7 @@
       packages.${system} = {
         default = xochipilli;
         inherit xochipilli;
-        inherit timeLimit htmlIndexYt;
+        inherit timeLimit htmlIndexYt view;
       };
 
       # On synthetic pages; the sandbox has no browser, so capture is tested by hand (test/tools_test.exs).
@@ -99,7 +107,7 @@
           pkgs.rustfmt
           modules
           witness.packages.${system}.default
-        ];
+        ] ++ viewTools;
 
         shellHook = ''
           export XOCHIPILLI_DIR="$PWD"

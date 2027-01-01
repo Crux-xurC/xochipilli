@@ -223,6 +223,86 @@ defmodule OpenTest do
   end
 end
 
+defmodule SearchTest do
+  use Tools
+
+  test "search goes from words to records in one step, and keeps the page", %{dir: dir} do
+    data = JSON.encode!(%{contents: [%{videoRenderer: %{videoId: "aaaaaaaaaaa", title: %{simpleText: "動画"}}}]})
+    page = "<script>var ytInitialData = #{data};</script>"
+    port = Server.start(%{"/results?q=" <> URI.encode_www_form("猫 a&b") => page})
+    site = fn more -> JSON.encode!(Map.merge(%{site: "yt", name: "Synthetic", search: "http://127.0.0.1:#{port}/results?q={query}", limits: %{max_seconds: 5, max_items: 1, max_scrolls: 0, wait_ms: 100}}, more)) end
+    File.mkdir_p!(dir <> "/sites")
+    File.write!(dir <> "/sites/yt.json", site.(%{search_parser: "html_index_yt"}))
+    File.write!(dir <> "/sites/xt.json", site.(%{}))
+    env = [{"XOCHIPILLI_SITES", dir <> "/sites"}]
+
+    {out, 0, _} = run(dir, ["search", "yt", "猫", "a&b"], env)
+    assert [%{"id" => "aaaaaaaaaaa", "text" => "動画"}] = JSON.decode!(out)
+    [saved] = Path.wildcard(dir <> "/cache/xochipilli/captures/yt/*")
+    assert File.read!(saved <> "/page.html") == page
+    assert %{"query" => "猫 a&b"} = JSON.decode!(File.read!(saved <> "/metadata.json"))
+
+    assert {"", 1, error} = run(dir, ["search", "yt", "other"], env)
+    assert error =~ "answered 404"
+    assert {"", 1, error} = run(dir, ["search", "xt", "x"], env)
+    assert error =~ "no search in one step"
+  end
+end
+
+defmodule ViewTest do
+  use Tools
+
+  # fzf, mpv, curl, chafa and the opener are stood in for; fzf runs what it is given for the rows wanted.
+  test "view plays what its site can play, opens the rest, and gets only pictures looked at", %{dir: dir} do
+    program = fn name, body ->
+      File.write!(dir <> "/bin/" <> name, "#!/bin/sh\n" <> body <> "\n")
+      File.chmod!(dir <> "/bin/" <> name, 0o755)
+    end
+
+    File.mkdir_p!(dir <> "/bin")
+    for name <- ~w(mpv curl chafa opener), do: program.(name, ~s(echo "#{name} $*" >> "$LOG"))
+
+    program.("curl", ~S"""
+    echo "curl $*" >> "$LOG"
+    while [ "$1" != -o ]; do shift; done; echo x > "$2"
+    """)
+
+    program.("fzf", ~S"""
+    cat > "$LOG.rows"
+    for wanted in "$@"; do case "$wanted" in
+      --preview=*) preview=${wanted#--preview=} ;;
+      --bind=enter:execute:*) enter=${wanted#--bind=enter:execute:} ;;
+      --bind=ctrl-o:execute:*) browser=${wanted#--bind=ctrl-o:execute:} ;;
+    esac; done
+    at() { eval "$(echo "$1" | sed "s/{n}/$2/")" </dev/null; }
+    at "$preview" 0; at "$preview" 0; at "$enter" 0; at "$browser" 0; at "$enter" 1; at "$enter" 2; at "$enter" ""
+    echo "$XOCHIPILLI_VIEW_DIR" > "$LOG.dir"
+    exit 130
+    """)
+
+    File.write!(dir <> "/index.json", JSON.encode!([
+      %{site: "yt", url: "https://www.youtube.com/watch?v=a", text: "一", media: [%{url: "https://example.invalid/1.jpg"}]},
+      %{site: "xt", url: "https://x.com/i/status/1", text: "二", media: [%{url: "https://example.invalid/2.jpg"}]},
+      %{site: "yt", url: "https://example.invalid/", text: "三"}
+    ]))
+
+    log = dir <> "/log"
+    env = [{"PATH", dir <> "/bin:" <> System.get_env("PATH")}, {"LOG", log}, {"XOCHIPILLI_OPENER", dir <> "/bin/opener"}, {"XDG_CONFIG_HOME", dir <> "/config"}]
+    {out, status} = System.cmd("bash", [Path.expand("../bin/xochipilli", __DIR__), "view", dir <> "/index.json"], env: env, stderr_to_stdout: true)
+    assert status == 0, out
+    assert out =~ "no known site has this address"
+    assert File.read!(log <> ".rows") == "一\n二\n三\n"
+
+    assert [curl, chafa, chafa, mpv, "opener https://www.youtube.com/watch?v=a", "opener https://x.com/i/status/1"] =
+             String.split(File.read!(log), "\n", trim: true)
+
+    assert curl =~ "--url https://example.invalid/1.jpg"
+    assert chafa =~ "chafa --size="
+    assert mpv =~ ~r/^mpv .*--ytdl-format=.* -- https:\/\/www.youtube.com\/watch\?v=a$/
+    refute File.exists?(String.trim(File.read!(log <> ".dir")))
+  end
+end
+
 defmodule TimeLimitTest do
   use Tools
 
@@ -252,8 +332,6 @@ defmodule TimeLimitTest do
 
     for {file, left} <- [{index, records}, {dir <> "/1.json", tl(records)}, {dir <> "/2.json", tl(tl(records))}] do
       assert JSON.decode!(File.read!(file)) == left
-      {_, 0, _} = run(dir, ["viewer", file, dir <> "/list.jsonl"])
-      assert length(handoffs(File.read!(dir <> "/list.jsonl"))) == length(left)
       assert {_, 0, _} = run(dir, ["discover", "pick", file, "ccccccccccc"])
     end
 
@@ -273,7 +351,7 @@ defmodule CaptureTest do
 
   if @browser do
     @tag timeout: 120_000
-    test "a synthetic search page goes from handoff to gophertube's list", %{dir: dir} do
+    test "a synthetic search page goes from handoff to records", %{dir: dir} do
       video = fn id -> %{videoRenderer: %{videoId: id, title: %{runs: [%{text: "動画 " <> id}]}}} end
       data = JSON.encode!(%{contents: [video.("aaaaaaaaaaa"), video.("bbbbbbbbbbb")]})
 
@@ -314,8 +392,6 @@ defmodule CaptureTest do
       index = dir <> "/index.json"
       {_, 0, ""} = run(dir, ["parser", "html_index_yt", saved <> "/page.html", index])
       assert [%{"id" => "aaaaaaaaaaa", "text" => "動画 aaaaaaaaaaa"}, %{"id" => "bbbbbbbbbbb"}] = JSON.decode!(File.read!(index))
-      {_, 0, _} = run(dir, ["viewer", index, dir <> "/list.jsonl"])
-      assert [%{"title" => "動画 aaaaaaaaaaa"}, _] = handoffs(File.read!(dir <> "/list.jsonl"))
 
       File.write!(dir <> "/handoff", JSON.encode!(%{kind: "xochipilli.url-handoff.v1", site: "yt", address: "http://127.0.0.1:#{port}/empty"}))
       {_, metadata} = capture.(["--seconds", "2"])

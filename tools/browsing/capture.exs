@@ -280,27 +280,18 @@ defmodule Xochipilli.Capture do
 
   defp save(page, handoff, session, out) do
     site = handoff["site"]
-    at = DateTime.utc_now()
-    dir = out || Path.join(captures_dir(site), Calendar.strftime(at, "%Y%m%dT%H%M%S.%fZ"))
-    file = Path.join(dir, "page.html")
-    File.exists?(file) && throw({:fail, "#{file} is there already"})
-    File.mkdir_p!(dir)
-    File.chmod!(dir, 0o700)
-    File.write!(file, page["html"])
-
     metadata = %{
       site: site,
       address: handoff["address"],
       final_url: page["url"],
       title: page["title"],
-      captured_at: DateTime.to_iso8601(at),
       session: session,
       stopped_by: page["stopped_by"],
       items: page["items"],
       scrolls: page["scrolls"]
     }
 
-    File.write!(Path.join(dir, "metadata.json"), JSON.encode!(metadata) <> "\n")
+    dir = save_page!(captures_dir(site), page["html"], metadata, out)
 
     host_of(page["url"]) in site!(site)["hosts"] ||
       IO.puts(:stderr, "capture: the page led to another site (a login or consent page?): #{page["url"]}")

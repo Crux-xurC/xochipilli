@@ -4,6 +4,8 @@
   "home": "https://www.youtube.com/",
   "hosts": ["www.youtube.com", "youtube.com", "m.youtube.com", "youtu.be"],
   "search": "https://www.youtube.com/results?search_query={query}",
+  "search_parser": "html_index_yt",
+  "play": ["--ytdl-format=bestvideo[height<=720]+bestaudio/best[height<=720]"],
   "items": [
     { "match": "^https?://(?:www\\.|m\\.)?youtube\\.com/watch\\?(?:[^#]*&)?v=([\\w-]{11})", "url": "https://www.youtube.com/watch?v={id}" },
     { "match": "^https?://youtu\\.be/([\\w-]{11})", "url": "https://www.youtube.com/watch?v={id}" },

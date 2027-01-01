@@ -17,6 +17,8 @@ work that may be added without being a guarantee.
 - Separate browsing into URL discovery and bounded HTML capture. Discovery makes
   addresses and opens no page; capture opens one the user chose, always within a time
   limit, and writes an HTML artifact. Separating them preserves the user's review point.
+- Search a site in one step where one plain request gives the results (`search`): the
+  user's words in, records out. It makes one request for each command, without a login.
 - Let a user acquire a page through a browser/session they control and preserve a
   temporary HTML artifact. The saved artifact gives later parsing a stable input and
   keeps authentication and browser state outside the repository.
@@ -67,15 +69,17 @@ work that may be added without being a guarantee.
   Capture was tried on YouTube without a login (2026-12-24); X and Pinterest have not
   been tried, and their selectors are unconfirmed.
 - `html_index_yt`, for pages that list videos and for a video's own page.
-- `nd` with the example `time-limit`, which filters videos by length; `viewer` for `gophertube --list`.
+- `search` for YouTube.
+- `nd` with the example `time-limit`, which filters videos by length.
+- `view`, for the records of any site: pictures, playing (YouTube), opening in the browser.
 - `open`, for a record of any of the three sites.
 
 ## Planned, not yet promised
 
 - `html_index_xt` and `html_index_pt` parser entry points, to be written against pages
   the user has captured and kept outside Git.
-- X text-oriented and Pinterest thumbnail-oriented viewers that can hand an explicit
-  link or save action to the user's browser or desktop tools.
+- `search` for X and Pinterest, if one request turns out to give their results.
+- Viewers of another kind, such as a grid of Pinterest's pictures, if `view` is not enough.
 - A filter by the time since posting. Lists give only words such as “3 days ago”.
 
 ## Reconsideration triggers

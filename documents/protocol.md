@@ -21,6 +21,8 @@ output, and filtered output go where the user writes them.
 | `hosts` | the hosts that are this site |
 | `home` | the page `session login` opens |
 | `search` | the address of a search; `{query}` is the words, encoded |
+| `search_parser` | the parser of a search's page; with it, `search` works for the site |
+| `play` | the options for mpv; with it, `view` plays the site's items on Enter |
 | `items` | `match` (a regular expression whose first group is the id) and `url` (`{id}`): one address for one item |
 | `item_selector` | a CSS selector that counts the items of a page |
 | `login` | whether a capture is refused without a session |
@@ -51,9 +53,10 @@ before capture consumes it.
 
 The browsing step writes a user-selected temporary directory containing at least:
 
-- `page.html` — the captured HTML document;
+- `page.html` — the captured HTML document (after `search`, the HTML as it was sent);
 - `metadata.json` — `site`, `address`, `final_url`, `title`, `captured_at`, `session`,
-  `items`, `scrolls`, and `stopped_by` (`items`, `seconds`, `settled`, or `user`);
+  `items`, `scrolls`, and `stopped_by` (`items`, `seconds`, `settled`, or `user`); after `search`, `site`, `address`, `final_url`,
+  `query`, and `captured_at` only;
 - optional media or screenshot files, referenced by metadata rather than embedded in
   conditions.
 
@@ -94,8 +97,10 @@ among them.
 ## The path of the records
 
 ```text
-page.html → parser → index.json → [nd → index.json] ... → viewer, open, or discover pick
+page.html → parser → index.json → [nd → index.json] ... → view, open, or discover pick
 ```
+
+`search` gives the first `index.json` in one step, for a site with a `search_parser`.
 
 Everything after the parser reads the same thing: one JSON array of
 `xochipilli.index.v1` records. An `nd` step (narrow down) writes what it reads, so there may
@@ -131,5 +136,8 @@ to `xdg-open`, or to the program `XOCHIPILLI_OPENER` names, as its one argument.
 address must be of a host in `sites/`, and an item's address is given in the form there. It
 exits with 1 when the opener fails within two seconds, and does not wait longer for it.
 
-`tools/viewer/gophertube_list.exs` writes YouTube records as the JSON Lines that
-`gophertube --list` reads (an option of the fork). The JSON itself opens in VisiData.
+`view INDEX_JSON` reads `text`, `url`, `author`, `duration_text`, `views_text`,
+`published_text`, `published_at`, and the first http(s) `url` in `media`. It is started by
+`bin/xochipilli`, not by `main.exs`, and needs fzf; chafa and curl for pictures; mpv and
+yt-dlp to play. Only an address of a host in `sites/` is played or opened. The JSON itself
+opens in VisiData.

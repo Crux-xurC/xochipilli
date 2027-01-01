@@ -16,8 +16,7 @@ defmodule Xochipilli.Discover do
   def main(["search", site | [_ | _] = words]) do
     settings = site!(site)
     query = Enum.join(words, " ")
-    address = String.replace(settings["search"], "{query}", URI.encode_www_form(query))
-    put(site, address, "search", query)
+    put(site, search_address(settings, query), "search", query)
   end
 
   def main(["url" | [_ | _] = addresses]) do

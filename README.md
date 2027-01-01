@@ -7,10 +7,10 @@ the result in terminal tools. The first targets are X, YouTube, and Pinterest.
 The repository is intentionally split into tools with narrow responsibilities:
 
 - `sites`: what is particular to a site: its addresses and the limits of a capture
-- `tools/browsing`: sessions, URL discovery, and saved-page artifacts
+- `tools/browsing`: searches in one step, sessions, URL discovery, and saved-page artifacts
 - `tools/parser`: `html_index_yt`, `html_index_xt`, `html_index_pt`, and other page parsers
 - `tools/nd_tools`: narrowing down (`nd`): JSON-to-JSON modules between parser and viewer
-- `tools/viewer`: site- and media-specific terminal viewers
+- `tools/viewer`: a terminal list with pictures, for the records of any site
 - `workflows`: manual work descriptions for [witness](https://github.com/Crux-xurC/witness)
 
 The tools are meant to be used from a Nix development shell. The workflow files are
@@ -39,11 +39,13 @@ remain the user's responsibility.
 
 ## Status
 
-YouTube works from a search to a list in the terminal; X and Pinterest have their
+YouTube works from a search to a list in the terminal that plays or opens the chosen video; X and Pinterest have their
 addresses and capture, and no parser yet ([`documents/scope.md`](documents/scope.md)
 says what works). `nix develop`, then `bin/xochipilli` lists the tools and
 [`documents/workflow.md`](documents/workflow.md) has the order with an example. Capture
-needs Chromium or Chrome installed on the system.
+needs Chromium or Chrome installed on the system, and playing needs mpv.
+When YouTube refuses to play (`HTTP error 403`), a newer yt-dlp is the first thing to try:
+`nix flake update nixpkgs-fresh`.
 
 The previous Japanese design draft and task list, for a dedicated CEF browser, are
 withdrawn and kept under [`old/docs/ja/`](old/docs/ja/) as history

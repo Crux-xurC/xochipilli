@@ -162,6 +162,56 @@ future work does not silently return to it without new evidence.
   would hide the selection point.
 - **Revisit when:** A site's candidates cannot be had from a captured page.
 
+## D-search-one-step — A search is a site's operation: words in, records out
+
+- **Status:** decided; amends `D-browsing-two-stages` and `D-capture-devtools-pipe`
+- **Date:** 2027-01-01
+- **Choice:** `search SITE WORD...` fills the site's search address, makes one plain HTTP
+  request, runs the site's parser, and gives the records on stdout. The page and the records
+  are also kept under the captures. It works for the sites whose settings name a
+  `search_parser`: YouTube now. No picture is loaded; `view` does that, after `nd`.
+- **Reason:** The form of a search address is fixed and was in `sites/` already, and
+  YouTube's answer holds its records as JSON without a browser running it. Three commands,
+  three files, and a browser window were a long way to one list. The user's choice is not
+  taken away: it is made on the records.
+- **Withdrawn alternative:** Taking the search of the GopherTube fork: it drops the
+  channel's id, and the narrowing down would have to be fitted into it. Driving Chromium
+  out of sight for every site: a logged-in account that is searched by a program may be
+  suspended, and YouTube does not need it.
+- **Revisit when:** YouTube stops answering a plain request, or another site's search can be
+  had by one.
+
+## D-view — One list for every site, made of fzf, chafa, curl and mpv
+
+- **Status:** decided; replaces the handing over to `gophertube --list`
+- **Date:** 2027-01-01
+- **Choice:** `view INDEX_JSON` (`tools/viewer/modules/view`, Rust) lists records with the
+  picture of the one under the cursor. Enter plays it with mpv where the site's settings have
+  `play` (the options for mpv), and opens it in the ordinary browser elsewhere; Ctrl-O always
+  opens the browser. A picture is fetched when its record is looked at, into a directory
+  that is removed at the end.
+- **Reason:** An address, a text, and a picture are common fields, so one viewer serves every
+  site and reads the records as they are. Pictures come after `nd`: nothing is fetched for
+  what was narrowed out.
+- **Withdrawn alternative:** GopherTube as the viewer: it is for YouTube only and needed a
+  conversion. Its code is GPL-3 and this repository MIT, so `view` was written anew. An
+  Elixir script: a program it starts does not have the terminal, and the preview would start
+  a VM at every move of the cursor. For the first reason `bin/xochipilli` starts `view` itself.
+- **Revisit when:** A site needs a list of another kind, such as Pinterest's grid.
+
+## D-fresh-yt-dlp — yt-dlp comes from a newer nixpkgs than the rest
+
+- **Status:** decided
+- **Date:** 2027-01-01
+- **Choice:** A second input, `nixpkgs-fresh`, gives yt-dlp and nothing else. It is moved by
+  `nix flake update nixpkgs-fresh` when playing breaks.
+- **Reason:** The pinned nixpkgs, kept the same as the surrounding projects for Elixir, had
+  yt-dlp 2026.03.17, with which mpv was refused (403) for two videos of three; 2026.12.12
+  played all three. yt-dlp has to follow YouTube; the rest does not.
+- **Withdrawn alternative:** Moving the one nixpkgs: Elixir and OTP would part from the other
+  projects at every repair of playing. The system's yt-dlp: it may not be there.
+- **Revisit when:** Something else has to follow a site as closely.
+
 ## D-site-settings — One file a site, with the user's own laid over it
 
 - **Status:** decided

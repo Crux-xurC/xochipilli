@@ -82,6 +82,23 @@ defmodule Xochipilli.Common do
   def profile_dir(site, session), do: Path.join([data_dir(), "profiles", check_name!(site), check_name!(session)])
   def captures_dir(site), do: Path.join([cache_dir(), "captures", check_name!(site)])
 
+  # The address of a site's search for the words.
+  def search_address(settings, query), do: String.replace(settings["search"], "{query}", URI.encode_www_form(query))
+
+  # Saves a page and what is known of it in a new directory under `parent`, or in `dir` when given.
+  def save_page!(parent, html, metadata, dir \\ nil) do
+    at = DateTime.utc_now()
+    dir = dir || Path.join(parent, Calendar.strftime(at, "%Y%m%dT%H%M%S.%fZ"))
+    file = Path.join(dir, "page.html")
+    File.exists?(file) && throw({:fail, "#{file} is there already"})
+    File.mkdir_p!(dir)
+    File.chmod!(dir, 0o700)
+    File.write!(file, html)
+    metadata = Map.put(metadata, :captured_at, DateTime.to_iso8601(at))
+    File.write!(Path.join(dir, "metadata.json"), JSON.encode!(metadata) <> "\n")
+    dir
+  end
+
   def read!(path) do
     case File.read(path) do
       {:ok, text} -> text
