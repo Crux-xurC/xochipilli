@@ -2,10 +2,13 @@
 //!
 //! YouTube puts the page's data in the HTML as JSON; that is read, not the markup. A video's own page
 //! gives one record, the video; any other page gives the videos it lists, in order. What was added to the
-//! page later by scrolling is not in that JSON.
+//! page later by scrolling is not in that JSON; `--next` tells how to ask for it, and the answer, which is
+//! JSON alone, is read like a page.
 
 use serde_json::{json, Value};
 use std::{collections::HashSet, env, fs, path::Path, process};
+
+const CONTEXT: &str = "\"INNERTUBE_CONTEXT\":";
 
 const LISTED: [&str; 5] = [
     "videoRenderer",
@@ -197,11 +200,49 @@ fn own(player: &Value, artifact: &str) -> Option<Value> {
     ))
 }
 
+/// The values under a key, anywhere below.
+fn under<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a Value>) {
+    match value {
+        Value::Object(map) => map.iter().for_each(|(k, v)| {
+            if k == key {
+                out.push(v);
+            }
+            under(v, key, out);
+        }),
+        Value::Array(list) => list.iter().for_each(|v| under(v, key, out)),
+        _ => {}
+    }
+}
+
+/// What YouTube's own page asks for when a search is scrolled to its end: the path and the body of the
+/// request. None after the last results. The client's description is in the first page only.
+fn next(first: &str, last: &str) -> Option<Value> {
+    let at = first.find(CONTEXT)? + CONTEXT.len();
+    let context = serde_json::Deserializer::from_str(&first[at..]).into_iter::<Value>().next()?.ok()?;
+    let client: serde_json::Map<String, Value> = ["clientName", "clientVersion", "hl", "gl", "visitorData"]
+        .iter()
+        .filter_map(|key| Some((key.to_string(), context["client"].get(*key)?.clone())))
+        .collect();
+    let data = serde_json::from_str(last).ok().or_else(|| embedded(last, "ytInitialData"))?;
+    let mut items = Vec::new();
+    under(&data, "continuationItemRenderer", &mut items);
+    let command = items
+        .iter()
+        .map(|item| &item["continuationEndpoint"]["continuationCommand"])
+        .find(|command| command["request"] == "CONTINUATION_REQUEST_TYPE_SEARCH")?;
+    Some(json!({
+        "path": "/youtubei/v1/search",
+        "body": {"context": {"client": client}, "continuation": command["token"].as_str()?},
+    }))
+}
+
 fn index(html: &str, artifact: &str) -> Result<Vec<Value>, String> {
     if let Some(record) = embedded(html, "ytInitialPlayerResponse").and_then(|p| own(&p, artifact)) {
         return Ok(vec![record]);
     }
-    let data = embedded(html, "ytInitialData")
+    let data = serde_json::from_str(html)
+        .ok()
+        .or_else(|| embedded(html, "ytInitialData"))
         .ok_or("no ytInitialData in the page (a consent or login page, or YouTube has changed)")?;
     let mut out = Vec::new();
     listed(&data, artifact, &mut HashSet::new(), &mut out);
@@ -210,8 +251,17 @@ fn index(html: &str, artifact: &str) -> Result<Vec<Value>, String> {
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let [flag, first, last] = args.as_slice() {
+        if flag == "--next" {
+            let read = |path| fs::read_to_string(path).unwrap_or_else(|e| fail(format!("cannot read {path}: {e}")));
+            if let Some(request) = next(&read(first), &read(last)) {
+                println!("{request}");
+            }
+            return;
+        }
+    }
     let [input, output] = args.as_slice() else {
-        fail("usage: html_index_yt PAGE_HTML OUTPUT_JSON");
+        fail("usage: html_index_yt PAGE OUTPUT_JSON, or --next FIRST_PAGE LAST_PAGE");
     };
     let bytes = fs::read(input).unwrap_or_else(|error| fail(format!("cannot read {input}: {error}")));
     let artifact = Path::new(input).file_name().unwrap_or_default().to_string_lossy();
@@ -272,6 +322,22 @@ mod tests {
         assert_eq!(records[0]["duration_text"], "1:01:01");
         assert_eq!(records[0]["published_at"], "2026-01-02");
         assert_eq!(records[0]["description"], "about");
+    }
+
+    #[test]
+    fn the_next_results_are_asked_for_and_read() {
+        let item = |request: &str, token: &str| json!({"continuationItemRenderer": {"continuationEndpoint": {
+            "continuationCommand": {"request": request, "token": token}}}});
+        let chip = json!({"navigationEndpoint": {"continuationCommand": {
+            "request": "CONTINUATION_REQUEST_TYPE_SEARCH", "token": "chip"}}});
+        let data = json!({"a": chip, "contents": [item("OTHER", "x"), item("CONTINUATION_REQUEST_TYPE_SEARCH", "t1")]});
+        let context = json!({"client": {"clientName": "WEB", "remoteHost": "192.0.2.1"}});
+        let first = page("ytInitialData", data) + &format!("<script>ytcfg.set({{\"INNERTUBE_CONTEXT\":{context}}});</script>");
+        let request = next(&first, &first).unwrap();
+        assert_eq!(request["body"], json!({"context": {"client": {"clientName": "WEB"}}, "continuation": "t1"}));
+        let answer = json!({"commands": [{"videoRenderer": {"videoId": "aaaaaaaaaaa"}}]}).to_string();
+        assert_eq!(index(&answer, "page-2.json").unwrap()[0]["id"], "aaaaaaaaaaa");
+        assert_eq!(next(&first, &answer), None);
     }
 
     #[test]

@@ -12,14 +12,14 @@
   },
   "flow": {
     "steps": [
-      {"step": 1, "target": "search", "msg": "search yt 語 > index.json で検索する。ログインが要るサイトや検索以外のページは stopped で手順2の長い道へ進む。", "status": "todo", "next": {"done": 6, "stopped": 2}},
+      {"step": 1, "target": "search", "msg": "search yt 語 > index.json で検索する。引数なしの xochipilli なら検索・絞り込み・表示を順に尋ねる。ログインが要るサイトや検索以外のページは stopped で手順2の長い道へ進む。", "status": "todo", "next": {"done": 6, "stopped": 2}},
       {"step": 2, "target": "session", "msg": "ログインが要るサイトなら session login SITE で専用のブラウザを開き、利用者がログインして窓を閉じる。不要ならそのまま次へ進む。", "status": "todo", "next": {"done": 3, "stopped": 1}},
       {"step": 3, "target": "discover", "msg": "discover search / url / list でURLのファイルを作り、中身を確認して必要なら編集する。", "status": "todo", "next": {"done": 4, "stopped": 2}},
       {"step": 4, "target": "capture", "msg": "capture でURLを1つ開き、上限の範囲でHTMLを保存する。自分でスクロールして終わりを決めるなら --manual を付ける。", "status": "todo", "next": {"done": 5, "stopped": 3}},
       {"step": 5, "target": "parser", "msg": "parser html_index_yt などで page.html をJSONへ変換する。個別ページも読むなら discover pick で選び、stopped で取得へ戻る。", "status": "todo", "next": {"done": 6, "stopped": 4}},
       {"step": 6, "target": "nd", "msg": "JSONと条件を確認し、必要なら nd MODULE INPUT_JSON OUTPUT_JSON で絞り込む。出力は入力と同じ形なので何度でも重ねられる。不要ならそのまま次へ進む。", "status": "todo", "next": {"done": 7, "stopped": 1}},
       {"step": 7, "target": "view", "msg": "view INDEX_JSON で見る。Enterで再生（YouTube以外はブラウザで開く）、Ctrl-Oでブラウザ。高評価やいいねは普段のブラウザ（各サイトにログイン済みが前提）で自分で付ける。", "status": "todo", "next": {"done": 8, "stopped": 6}},
-      {"step": 8, "target": "session", "msg": "続けるならstoppedで検索へ戻る。終えるなら session logout SITE で保存したページを消してdoneにする。ログインも消すなら session forget を使う。", "status": "todo", "next": {"done": 1, "stopped": 1}}
+      {"step": 8, "target": "session", "msg": "続けるならstoppedで検索へ戻る。終えるなら clean で保存したページとJSONを消してdoneにする（1サイトだけなら session logout SITE）。ログインも消すなら session forget を使う。", "status": "todo", "next": {"done": 1, "stopped": 1}}
     ]
   },
   "watch": { "applications": [], "mirrors": [] }

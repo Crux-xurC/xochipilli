@@ -41,7 +41,8 @@ remain the user's responsibility.
 
 YouTube works from a search to a list in the terminal that plays or opens the chosen video; X and Pinterest have their
 addresses and capture, and no parser yet ([`documents/scope.md`](documents/scope.md)
-says what works). `nix develop`, then `bin/xochipilli` lists the tools and
+says what works). `nix develop`, then `bin/xochipilli` asks for each step of a search,
+`bin/xochipilli help` lists the tools, and
 [`documents/workflow.md`](documents/workflow.md) has the order with an example. Capture
 needs Chromium or Chrome installed on the system, and playing needs mpv.
 When YouTube refuses to play (`HTTP error 403`), a newer yt-dlp is the first thing to try:

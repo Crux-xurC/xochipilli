@@ -1,0 +1,6 @@
+{
+  "name": "ng-word",
+  "program": "ng-word",
+  "about": "words in ng-word-list",
+  "argument": { "list": "ng-word-list" }
+}

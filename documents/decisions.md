@@ -167,7 +167,9 @@ future work does not silently return to it without new evidence.
 - **Status:** decided; amends `D-browsing-two-stages` and `D-capture-devtools-pipe`
 - **Date:** 2027-01-01
 - **Choice:** `search SITE WORD...` fills the site's search address, makes one plain HTTP
-  request, runs the site's parser, and gives the records on stdout. The page and the records
+  request, runs the site's parser, and gives the records on stdout. With `--max N` (1 to 100)
+  it asks for the next results as the site's page does when scrolled, half a second apart, until
+  there are N; how to ask is the parser's to know (`--next`). The page and the records
   are also kept under the captures. It works for the sites whose settings name a
   `search_parser`: YouTube now. No picture is loaded; `view` does that, after `nd`.
 - **Reason:** The form of a search address is fixed and was in `sites/` already, and
@@ -181,7 +183,42 @@ future work does not silently return to it without new evidence.
 - **Revisit when:** YouTube stops answering a plain request, or another site's search can be
   had by one.
 
-## D-view — One list for every site, made of fzf, chafa, curl and mpv
+## D-guide — Questions for the usual way, and each step still on its own
+
+- **Status:** decided
+- **Date:** 2027-01-01
+- **Choice:** `xochipilli` with nothing after it (or `guide`) asks for the site, the number
+  of items, the words, what to narrow down by, and whether to view, and runs `search`, `nd`
+  and `view` with the answers. It is a shell script, does nothing those do not, and keeps its
+  files with the search's page. `clean` removes what searches and captures left.
+- **Reason:** Typing file names from step to step was most of the work. Every step still waits
+  for the user's answer, the file of every step is kept, and `view` needs a parent that leaves it
+  the terminal, which a shell does.
+- **Withdrawn alternative:** One command with all the answers as options: it would be a second
+  interface beside the tools. Removing the files when the guide ends: what a step removed
+  could not be looked up, nor the list seen again.
+- **Revisit when:** The guide needs something the tools cannot do by themselves.
+
+## D-nd-catalog — Programs are found in a catalog, and refer to lists
+
+- **Status:** decided
+- **Date:** 2027-01-01
+- **Choice:** Three things know nothing of each other: a program, which turns JSON into JSON
+  by its arguments; a catalog file, which names a program and the argument it wants; and a
+  reference list, the user's JSON of `match` and `reason`. The guide shows what the catalog
+  directories and `sites/` hold and has no name of a program or a site in it.
+- **Reason:** A program or a site is added by adding a file, and a list can be shared by
+  programs, made by another tool, or changed without touching one. The project began with not
+  knowing who was blocked and why, so an entry has a place for the reason, and every record
+  removed is told with it.
+- **Withdrawn alternative:** The menu written out in the guide: it has to be changed with every
+  program. Asking each program to describe itself: a program from elsewhere would need to
+  know Xochipilli. Text files of conditions, tried first: easier to type, which `nd --add` makes
+  up for, but a second format beside JSON. Skipping a malformed entry: what the user meant to
+  remove would come through unseen.
+- **Revisit when:** A program wants an argument that is neither a list nor a number.
+
+## D-view —## D-view — One list for every site, made of fzf, chafa, curl and mpv
 
 - **Status:** decided; replaces the handing over to `gophertube --list`
 - **Date:** 2027-01-01

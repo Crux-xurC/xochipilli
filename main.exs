@@ -2,6 +2,7 @@
 
 tools = %{
   "search" => "browsing/search.exs",
+  "clean" => "browsing/clean.exs",
   "session" => "browsing/session.exs",
   "discover" => "browsing/discover.exs",
   "capture" => "browsing/capture.exs",
@@ -21,12 +22,14 @@ with [name | rest] <- System.argv(), {:ok, script} <- Map.fetch(tools, name) do
 else
   _ ->
     IO.puts(:stderr, """
-    usage: xochipilli TOOL [ARGUMENT ...]
+    usage: xochipilli                       asks for each step of a search
+           xochipilli TOOL [ARGUMENT ...]
 
-      search     SITE WORD... > INDEX_JSON          (yt: one request, no browser)
-      nd         MODULE INPUT_JSON OUTPUT_JSON ...  (narrow down: time-limit; any number, or none)
+      search     [--max N] SITE WORD... > INDEX_JSON  (yt; no browser)
+      nd         MODULE INPUT_JSON OUTPUT_JSON ...  (narrow down; nd --list has the programs)
       view       INDEX_JSON                         (list with pictures: play, or open in your browser)
       open       INDEX_JSON ID                      (one record, in your ordinary browser)
+      clean      removes what searches and captures left in the cache
 
     For pages a search in one step does not reach:
 

@@ -34,12 +34,14 @@
       timeLimit = rustModule "xochipilli-time-limit" ./tools/nd_tools/modules/time_limit;
       htmlIndexYt = rustModule "html_index_yt" ./tools/parser/modules/html_index_yt;
 
+      ng = rustModule "xochipilli-ng" ./tools/nd_tools/modules/ng;
       view = rustModule "xochipilli-view" ./tools/viewer/modules/view;
 
       # The modules by the names the launchers are given.
       modules = pkgs.runCommand "xochipilli-modules" { } ''
         mkdir -p $out/bin
         ln -s ${timeLimit}/bin/xochipilli-time-limit $out/bin/time-limit
+        ln -s ${ng}/bin/ng-name ${ng}/bin/ng-word $out/bin/
         ln -s ${htmlIndexYt}/bin/html_index_yt $out/bin/html_index_yt
         ln -s ${view}/bin/xochipilli-view $out/bin/xochipilli-view
       '';
@@ -78,7 +80,7 @@
       packages.${system} = {
         default = xochipilli;
         inherit xochipilli;
-        inherit timeLimit htmlIndexYt view;
+        inherit timeLimit htmlIndexYt ng view;
       };
 
       # On synthetic pages; the sandbox has no browser, so capture is tested by hand (test/tools_test.exs).

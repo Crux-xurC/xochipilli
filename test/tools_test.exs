@@ -249,6 +249,110 @@ defmodule SearchTest do
   end
 end
 
+defmodule GuideTest do
+  use Tools
+
+  @moduletag timeout: 30_000
+  @guide Path.expand("../bin/xochipilli", __DIR__)
+
+  setup %{dir: dir} do
+    video = fn id, title, length, author ->
+      %{videoRenderer: %{videoId: id, title: %{simpleText: title}, lengthText: %{simpleText: length}, ownerText: %{simpleText: author}}}
+    end
+
+    next = %{continuationItemRenderer: %{continuationEndpoint: %{continuationCommand: %{request: "CONTINUATION_REQUEST_TYPE_SEARCH", token: "t"}}}}
+    first = %{contents: [video.("aaaaaaaaaaa", "猫", "5:00", "Alice"), video.("bbbbbbbbbbb", "猫 切り抜き", "5:00", "Bob"), next]}
+    second = %{contents: [video.("bbbbbbbbbbb", "again", "5:00", "Bob"), video.("ccccccccccc", "長い猫", "50:00", "Alice"), video.("ddddddddddd", "猫", "5:00", "Carol")]}
+    page = ~s|<script>ytcfg.set({"INNERTUBE_CONTEXT":{"client":{"clientName":"WEB"}}});var ytInitialData = #{JSON.encode!(first)};</script>|
+    port = Server.start(%{"/results?q=" <> URI.encode_www_form("猫 -犬") => page, "/youtubei/v1/search" => JSON.encode!(second)})
+    File.mkdir_p!(dir <> "/sites")
+
+    File.write!(dir <> "/sites/yt.json", JSON.encode!(%{
+      site: "yt", name: "Synthetic", search_parser: "html_index_yt", search: "http://127.0.0.1:#{port}/results?q={query}",
+      limits: %{max_seconds: 5, max_items: 1, max_scrolls: 0, wait_ms: 100}
+    }))
+
+    File.mkdir_p!(dir <> "/bin")
+    File.write!(dir <> "/bin/fzf", "#!/bin/sh\ncat > '#{dir}/viewed'\n")
+    File.chmod!(dir <> "/bin/fzf", 0o755)
+    {:ok, env: [{"XOCHIPILLI_SITES", dir <> "/sites"}, {"PATH", dir <> "/bin:" <> System.get_env("PATH")}]}
+  end
+
+  defp guide(dir, env, answers) do
+    File.write!(dir <> "/answers", Enum.map(answers, &(&1 <> "\n")))
+    places = for {name, place} <- [{"XDG_CONFIG_HOME", "config"}, {"XDG_DATA_HOME", "data"}, {"XDG_CACHE_HOME", "cache"}], do: {name, dir <> "/" <> place}
+    System.cmd("bash", ["-c", ~s(bash "$0" guide < "$1" 2>&1), @guide, dir <> "/answers"], env: places ++ env)
+  end
+
+  test "search asks for more until there are enough", %{dir: dir, env: env} do
+    ids = fn arguments ->
+      {out, 0, _} = run(dir, ["search" | arguments], env)
+      Enum.map(JSON.decode!(out), &String.first(&1["id"]))
+    end
+
+    assert ids.(["yt", "猫", "-犬"]) == ["a", "b"]
+    assert ids.(["--max", "1", "yt", "猫 -犬"]) == ["a"]
+    assert ids.(["--max", "3", "yt", "猫 -犬"]) == ["a", "b", "c"]
+    assert ids.(["--max", "100", "yt", "猫 -犬"]) == ["a", "b", "c", "d"]
+    assert {"", 1, error} = run(dir, ["search", "--max", "101", "yt", "x"], env)
+    assert error =~ "from 1 to 100"
+  end
+
+  test "the guide asks, narrows down step by step, and views; clean removes what is left", %{dir: dir, env: env} do
+    nd = dir <> "/config/xochipilli/nd"
+    {_, 0, _} = run(dir, ["nd", "--add", "ng-word-list", "切り抜き", "本家だけ"])
+    # A wrong site, number and program are asked for again; ng-name's list is empty, and left so.
+    {out, 0} = guide(dir, env, ["9", "", "0", "100", "猫 -犬", "time-limit", "30", "none", "ng-name", "", "ng-word", "", "y"])
+    assert out =~ "ng-name-list is empty"
+    refute File.exists?(nd <> "/lists/ng-name-list.json")
+    assert out =~ "ng-word: removed by 切り抜き (本家だけ): 猫 切り抜き [Bob]"
+    assert File.read!(dir <> "/viewed") == "猫  [5:00 / Alice]\n猫  [5:00 / Carol]\n"
+
+    File.rm!(dir <> "/viewed")
+    {out, 0} = guide(dir, env, ["1", "4", "猫 -犬", "ng-name", "carol", "", "", "n"])
+    assert out =~ "kept 3 of 4"
+    refute File.exists?(dir <> "/viewed")
+
+    left = dir <> "/cache/xochipilli/captures"
+    assert length(Path.wildcard(left <> "/yt/*/short-*.json")) == 3
+    File.mkdir_p!(dir <> "/data/xochipilli/profiles/xt/main")
+    {out, 0} = System.cmd("sh", ["-c", ~s(echo n | bash "$0" clean), @guide], env: [{"XDG_CACHE_HOME", dir <> "/cache"}])
+    assert out =~ "left as they are"
+    assert File.exists?(left)
+    {_, 0, _} = run(dir, ["clean", "--yes"])
+    refute File.exists?(left)
+    assert File.exists?(dir <> "/data/xochipilli/profiles/xt/main") and File.exists?(nd <> "/lists/ng-word-list.json")
+  end
+end
+
+defmodule CatalogTest do
+  use Tools
+
+  test "a program is offered by a file in a catalog, the user's own among them", %{dir: dir} do
+    catalog = dir <> "/config/xochipilli/nd/catalog"
+    File.mkdir_p!(catalog)
+    File.write!(catalog <> "/mine.json", JSON.encode!(%{name: "mine", program: "./mine", about: "a\tb"}))
+    File.write!(catalog <> "/time-limit.json", JSON.encode!(%{name: "short", program: "time-limit"}))
+    {out, 0, _} = run(dir, ["nd", "--list"])
+    names = out |> String.split("\n", trim: true) |> Enum.map(&hd(String.split(&1, "\t")))
+    assert "mine" in names and "short" in names and "ng-word" in names
+    refute "time-limit" in names
+    {out, 0, _} = run(dir, ["nd", "--menu"])
+    assert out =~ "mine\x1fa b\x1f#{catalog}/mine\x1fnone\n"
+
+    File.write!(catalog <> "/bad.json", "{}")
+    assert {"", 1, error} = run(dir, ["nd", "--list"])
+    assert error =~ "bad.json"
+  end
+
+  test "an entry is added to a list once, with its reason", %{dir: dir} do
+    for arguments <- [["猫 \"x\"", "why"], ["b"], ["b", "again"]], do: {_, 0, _} = run(dir, ["nd", "--add", "my-list" | arguments])
+    list = File.read!(dir <> "/config/xochipilli/nd/lists/my-list.json")
+    assert JSON.decode!(list) == [%{"match" => "猫 \"x\"", "reason" => "why"}, %{"match" => "b"}]
+    assert {"", 1, _} = run(dir, ["nd", "--add", "../x", "a"])
+  end
+end
+
 defmodule ViewTest do
   use Tools
 

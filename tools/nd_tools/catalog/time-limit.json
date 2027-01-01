@@ -1,0 +1,6 @@
+{
+  "name": "time-limit",
+  "program": "time-limit",
+  "about": "long videos",
+  "argument": { "number": { "ask": "remove videos of this many minutes or longer", "default": 30, "min": 1, "max": 100000 } }
+}

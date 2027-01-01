@@ -13,8 +13,7 @@ not a scheduler or an unattended browser controller.
    scrolls and decides when it is enough.
 5. Run the site's parser on the saved `page.html`. If the items' own pages are wanted,
    choose them with `discover pick` and go back to step 4.
-6. Look at the JSON and narrow it down with `nd`, if wanted: by length now, by author or
-   word when those modules are written. The output has the shape of the input, so the step
+6. Look at the JSON and narrow it down with `nd`, if wanted: by length, author, or word. The output has the shape of the input, so the step
    can be repeated on its own output or skipped.
 7. `view` the records. Pictures are fetched only now. Enter plays or opens, Ctrl-O opens in
    your ordinary browser, where you are logged in and can like, save, or reply.
@@ -22,10 +21,13 @@ not a scheduler or an unattended browser controller.
    login stays until `session forget SITE NAME`; the user's ordinary browser profile is
    never touched.
 
-For example, on YouTube:
+`xochipilli` alone asks for steps 1, 6, and 7 in turn. `xochipilli clean` removes what all
+searches and captures left.
+
+The same by hand, on YouTube:
 
 ```text
-xochipilli search yt aurora timelapse > index.json
+xochipilli search --max 50 yt aurora timelapse > index.json
 xochipilli nd time-limit index.json short.json 20    # optional: only videos under 20 minutes
 xochipilli view short.json                           # or index.json, without the filter
 ```

@@ -33,9 +33,42 @@ on `PATH` or a path with a slash.
   of the limit given. In `nix develop`:
   `bin/xochipilli nd time-limit tools/nd_tools/modules/time_limit/examples/index.json OUTPUT_JSON`
 
+- `ng-name LIST_JSON` (`modules/ng`): removes records whose author's id, or whole name shown,
+  is in the list. An id (YouTube's begins with `UC`) is the better entry: a name can be
+  changed, and can be two people's.
+- `ng-word LIST_JSON` (`modules/ng`): removes records with an entry of the list anywhere in the
+  text or description. Neither looks at the case of letters in names and words.
+
+## The catalog
+
+What the guide and `nd --list` offer is what `catalog/*.json` describes, here and in the
+user's `~/.config/xochipilli/nd/catalog/`; a file of the user's replaces one of the same name.
+To add a program, put a file there; nothing else names the programs.
+
+```json
+{ "name": "ng-word", "program": "ng-word", "about": "words in ng-word-list",
+  "argument": { "list": "ng-word-list" } }
+```
+
+`program` is a name on `PATH`, or a path from the file when it has a slash. `argument` is what
+is asked for and handed over after the two paths: `{"list": NAME}`, the path of a reference
+list; `{"number": {"ask", "default", "min", "max"}}`, a whole number; or left out.
+
+## Reference lists
+
+A list is the user's JSON, outside Git, in `~/.config/xochipilli/nd/lists/NAME.json`. A program
+is given its path and knows nothing of the directory, so any program may use any list.
+
+```json
+[
+  {"match": "切り抜き", "reason": "only the original channels"}
+]
+```
+
+`reason` may be left out; it is shown with every record the entry removes. Edit the file, or
+`xochipilli nd --add ng-word-list 切り抜き "only the original channels"`.
+
 ## Planned
 
-- `ng_user`: remove records whose author is in the user's dictionary.
-- `ng_word`: remove records matching the user's words or regular expressions.
 - `classify`: add a user-defined classification.
 - `deduplicate`: remove records with repeated ids.

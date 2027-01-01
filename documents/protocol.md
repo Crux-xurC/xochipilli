@@ -8,8 +8,10 @@ breaking change requires a decision record and fixture updates.
 | Place | What | Removed by |
 |---|---|---|
 | `~/.config/xochipilli/sites/<site>.json` | the user's own settings, laid over `sites/<site>.json` | the user |
+| `~/.config/xochipilli/nd/lists/` | reference lists, such as `ng-name-list.json` | the user |
+| `~/.config/xochipilli/nd/catalog/` | the user's own `nd` programs, laid over `tools/nd_tools/catalog/` | the user |
 | `~/.local/share/xochipilli/profiles/<site>/<session>/` | a session's browser profile, written by the browser | `session forget` |
-| `~/.cache/xochipilli/captures/<site>/<time>/` | captures, unless `--out` says otherwise | `session logout` |
+| `~/.cache/xochipilli/captures/<site>/<time>/` | searches and captures, unless `--out` says otherwise | `clean`, or `session logout` for one site |
 
 `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_CACHE_HOME` are followed. Handoffs, parser
 output, and filtered output go where the user writes them.
@@ -100,7 +102,11 @@ among them.
 page.html → parser → index.json → [nd → index.json] ... → view, open, or discover pick
 ```
 
-`search` gives the first `index.json` in one step, for a site with a `search_parser`.
+`search` gives the first `index.json` in one step, for a site with a `search_parser`. With
+`--max`, it calls that parser as `PARSER --next FIRST_PAGE LAST_PAGE`, which prints
+`{"path": ..., "body": ...}` for a POST to the same site, or nothing after the last results;
+the answer is saved as `page-N.json` and read by the same parser. The guide puts the results
+of its `nd` steps beside `index.json`, as `short-1.json`, `short-2.json`, and so on.
 
 Everything after the parser reads the same thing: one JSON array of
 `xochipilli.index.v1` records. An `nd` step (narrow down) writes what it reads, so there may
@@ -120,7 +126,7 @@ file. The module's stdout, stderr, and exit status are passed through on their o
 channels. The launcher itself exits with 2 for wrong usage and 127 when the module is not
 found or not executable.
 
-What an `nd` module keeps to, and the modules there are, is in
+What an `nd` module keeps to, the catalog, and the form of a reference list are in
 [`../tools/nd_tools/README.md`](../tools/nd_tools/README.md). The policy is the module's; the
 launcher does not check that a module keeps to the shape.
 

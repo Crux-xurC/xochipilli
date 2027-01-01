@@ -3,6 +3,11 @@ set -eu
 
 root="${XOCHIPILLI_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 
+# With nothing asked for and someone there to answer, ask.
+if [ "${1:-}" = guide ] || { [ $# = 0 ] && [ -t 0 ] && [ -t 1 ]; }; then
+  exec bash "$root/tools/guide.sh"
+fi
+
 # The list needs the terminal to itself, which a program started by Elixir does not have.
 if [ "${1:-}" = view ]; then
   shift

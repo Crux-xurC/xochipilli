@@ -1,0 +1,6 @@
+{
+  "name": "ng-name",
+  "program": "ng-name",
+  "about": "authors in ng-name-list",
+  "argument": { "list": "ng-name-list" }
+}
