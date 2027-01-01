@@ -1,6 +1,6 @@
 # Protocol
 
-This is the initial data contract between the tool areas. Fields may grow, but a
+This is the data contract between the tool areas. Fields may grow, but a
 breaking change requires a decision record and fixture updates.
 
 ## Places on disk
@@ -57,8 +57,8 @@ The browsing step writes a user-selected temporary directory containing at least
 
 - `page.html` — the captured HTML document (after `search`, the HTML as it was sent);
 - `metadata.json` — `site`, `address`, `final_url`, `title`, `captured_at`, `session`,
-  `items`, `scrolls`, and `stopped_by` (`items`, `seconds`, `settled`, or `user`); after `search`, `site`, `address`, `final_url`,
-  `query`, and `captured_at` only;
+  `items`, `scrolls`, and `stopped_by` (`items`, `seconds`, `settled`, or `user`); after `search`, only
+  `site`, `address`, `final_url`, `query`, and `captured_at`;
 - optional media or screenshot files, referenced by metadata rather than embedded in
   conditions.
 
@@ -84,7 +84,7 @@ The parser emits one JSON array of records. The common record shape is:
 }
 ```
 
-Site-specific fields may be added, but viewers and `nd` modules should be able to
+Site-specific fields may be added, but viewers and `nd` programs should be able to
 operate on the common fields. Missing values are represented as `null`, an empty list,
 or an omitted optional field according to the parser's documented choice; they are not
 silently guessed.
@@ -94,7 +94,7 @@ own page, `description`. They are YouTube's words in the language of the page: �
 ago” is not turned into a date, and `published_at` is `null` unless the page gives one.
 A video's own page gives one record; any other page gives the videos it lists. Records
 come from the JSON YouTube embeds in the page, so videos added by scrolling are not
-among them.
+among them; `search --max` asks YouTube for those.
 
 ## The path of the records
 
@@ -118,17 +118,17 @@ be none, one, or several, in any order, and each result is a file to look at.
 
 ```text
 xochipilli parser MODULE PAGE_HTML OUTPUT_JSON [MODULE_ARGUMENT ...]
-xochipilli nd     MODULE INPUT_JSON OUTPUT_JSON [MODULE_ARGUMENT ...]
+xochipilli nd     PROGRAM INPUT_JSON OUTPUT_JSON [ARGUMENT ...]
 ```
 
 It starts an external executable with the paths and arguments, and interprets neither
-file. The module's stdout, stderr, and exit status are passed through on their own
-channels. The launcher itself exits with 2 for wrong usage and 127 when the module is not
-found or not executable.
+file. The executable's stdout, stderr, and exit status are passed through on their own
+channels. The launcher itself exits with 2 for wrong usage and 127 when the executable is
+not found.
 
-What an `nd` module keeps to, the catalog, and the form of a reference list are in
-[`../tools/nd_tools/README.md`](../tools/nd_tools/README.md). The policy is the module's; the
-launcher does not check that a module keeps to the shape.
+What an `nd` program keeps to, the catalog, and the form of a reference list are in
+[`nd-programs.md`](nd-programs.md). The policy is the program's; the launcher does not check
+that it keeps to the shape.
 
 ## Viewer boundary
 

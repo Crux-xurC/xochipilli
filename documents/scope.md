@@ -1,7 +1,6 @@
 # Scope
 
-This document defines the initial boundary of Xochipilli before the individual tools
-are implemented. “Promised” describes the responsibility of this repository; “outside
+This document defines the boundary of Xochipilli. “Promised” describes the responsibility of this repository; “outside
 the promises” describes things a user must not infer from its existence; “planned” is
 work that may be added without being a guarantee.
 
@@ -18,8 +17,8 @@ work that may be added without being a guarantee.
   addresses and opens no page; capture opens one the user chose, always within a time
   limit, and writes an HTML artifact. Separating them preserves the user's review point.
 - Search a site in one step where one plain request gives the results (`search`): the
-  user's words in, records out. Without a login, and with no more
-  requests than the number of items asked for needs (100 items at most).
+  user's words in, records out. Without a login, and with no more requests than the number of
+  items asked for needs (100 items at most).
 - Ask for each step of a search (`guide`). The user answers every step; none follows by itself.
 - Let a user acquire a page through a browser/session they control and preserve a
   temporary HTML artifact. The saved artifact gives later parsing a stable input and
@@ -28,8 +27,8 @@ work that may be added without being a guarantee.
   site names such as `yt` (YouTube), `xt` (X), and `pt` (Pinterest). A common shape is
   what allows viewers and processors to be shared across sites.
 - Narrow records down between parser and viewer by `nd` steps, each JSON to JSON of the same
-  shape: none, one, or several. `nd` only starts the module the user names; filtering
-  policy belongs to the module and its conditions, not to the launcher.
+  shape: none, one, or several. `nd` only starts the program the user names; filtering
+  policy belongs to the program and its reference list, not to the launcher.
 - Provide viewers that primarily read generated data. Opening a link, opening an
   image in a new tab, and saving a file remain explicit user actions.
 - Hand the address of one chosen record to the user's ordinary browser (`open`). Liking,
@@ -60,9 +59,9 @@ work that may be added without being a guarantee.
 - No built-in endorsement of an NG dictionary, shared block list, classifier, or LLM
   judgement. A block list can be shared technically, but this project does not
   recommend sharing or adopting one without checking its source and consequences.
-- No promise that an LLM, external `nd` module, or generated condition file is
-  correct. The user remains responsible for review of both conditions and output.
-- No real saved pages, posts, credentials, private conditions, or browser artifacts in
+- No promise that an LLM, `nd` program from elsewhere, or shared or generated list is
+  correct or safe. The user remains responsible for review of programs, lists, and output.
+- No real saved pages, posts, credentials, private lists, or browser artifacts in
   Git. Personal data stays in a user-selected local data directory.
 
 ## Works now
@@ -88,5 +87,5 @@ work that may be added without being a guarantee.
 
 Revisit this scope when an implementation needs browser credentials, unattended
 platform actions, a new data owner, a live-network dependency in tests, or a policy
-that should be shared rather than user-supplied. Such a change requires a new decision record before
-code is expanded.
+that should be shared rather than user-supplied. Such a change requires a new decision
+record before code is expanded.

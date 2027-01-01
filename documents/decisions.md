@@ -218,7 +218,7 @@ future work does not silently return to it without new evidence.
   remove would come through unseen.
 - **Revisit when:** A program wants an argument that is neither a list nor a number.
 
-## D-view —## D-view — One list for every site, made of fzf, chafa, curl and mpv
+## D-view — One list for every site, made of fzf, chafa, curl and mpv
 
 - **Status:** decided; replaces the handing over to `gophertube --list`
 - **Date:** 2027-01-01
